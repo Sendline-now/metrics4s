@@ -498,7 +498,7 @@ working. A spec in each runtime module compares the exported families with the l
 | cats-effect | Compute pool (threads, active, searching, blocked), fibers queued and suspended, per-worker counters, timers, CPU starvation count, clock drift histogram sampled by a fiber of its own | 3.7.1: a timer that fires on its own thread is counted twice in `_executed`, and `_canceled` lags |
 | ZIO | Default and blocking executors (workers, concurrency, queue, enqueued, dequeued), fibers by state and by outcome through a `Supervisor` | Only fibers started after the supervisor is added are counted |
 | Kyo | One batch callback over `Scheduler.status()`: workers, load, admission, regulators, per-worker counters | `status()` takes a stack trace per busy worker, so it is read once per scrape; regulator averages are `NaN` until the first measurement and are left out; `kyo-kernel` declares JMH as a compile dependency, which is excluded |
-| rapid | Nothing | rapid 2.9.10 has a `TaskMonitor` trait but no hook to install one |
+| rapid | Nothing | rapid 2.9.13 has a `TaskMonitor` trait but no hook to install one |
 
 The cats-effect clock drift fiber is the one runtime metric that needs scheduling. It is therefore the one that is a
 `Resource` of the runtime rather than a callback.

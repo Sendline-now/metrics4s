@@ -18,7 +18,7 @@ asked for, and is the first release whose API is kept. The reasoning behind each
 | http4s `0.23.39`, sttp `4.1.3`, rapid `2.9.10`, MongoDB driver `5.15.0`, sbt `2.1.0`; integration tests on Scala `3.10.1`, `mongo4s` `6.0.0`, Prometheus `v3.16.0`, Grafana `13.3.1`, MongoDB `9.0` | done |
 | Benchmarks rerun and widened: named tuples, labels listed at startup, gauges, a whole HTTP request | done |
 | The Sendline backend moved to `1.0.0`, its dashboard regenerated | to do, in that repository |
-| Published to Maven Central | to do |
+| Published to Maven Central | done, 2026-11-21 |
 
 ## 0.2.0: the preview
 
@@ -61,7 +61,7 @@ asked for, and is the first release whose API is kept. The reasoning behind each
 | | Why it is not here yet | Workaround today |
 | --- | --- | --- |
 | **OpenTelemetry backend** | Nobody needs it yet. It also brings a naming question that only a real OTel pipeline can answer, because OTel adds suffixes of its own. The SPI is kept free of Prometheus so the backend can arrive without a break. | The Prometheus backend. |
-| **rapid runtime metrics** | rapid 2.9.10 has no hook to install a `TaskMonitor`. | JVM metrics; propose the hook upstream. |
+| **rapid runtime metrics** | rapid 2.9.13 has no hook to install a `TaskMonitor`. | JVM metrics; propose the hook upstream. |
 | **Dashboards for a Prometheus that is not on Kubernetes** | Every query filters by `namespace`, `service` and `pod`, and the variables read them from `up`. A scrape labelled by `job` and `instance` has none of the three. Every query takes the filter from one place, `Query.Filter`, so a second scope is an addition and not a break. | Add the three labels when relabelling. |
 | **Alert rules from definitions** | The same definitions could produce `PrometheusRule` YAML (error ratio, p99 over a threshold, CPU starvation). Stats have thresholds now; a rule also needs a duration and a severity. | Rules written by hand. |
 | **Exemplars** | A trace id on a bucket needs a tracing integration, which none of the runtimes share. | None. |

@@ -1,7 +1,7 @@
 import Dependencies.Versions
 import com.typesafe.tools.mima.plugin.MimaKeys.mimaPreviousArtifacts
 
-lazy val binaryCompatibleWith = Set.empty[String]
+lazy val binaryCompatibleWith = Set("1.0.0")
 
 lazy val requiredJdk = 25
 
@@ -33,7 +33,7 @@ lazy val commonSettings = Seq(
   organizationHomepage   := Some(uri("https://oss.sendline.now/")),
   homepage               := Some(uri("https://oss.sendline.now/metrics4s/")),
   description            := "Typed, effect-agnostic metrics for Scala 3 on the Prometheus Java client",
-  version                := "1.0.0",
+  version                := "1.0.1",
   versionScheme          := Some("semver-spec"),
   scalaVersion           := Versions.scala3,
   parallelExecution      := true,

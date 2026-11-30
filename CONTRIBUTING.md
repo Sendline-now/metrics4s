@@ -20,7 +20,9 @@ newer than 17, and `JavaVersionItSpec` checks a class of every published module.
 Every published module compiles on `Versions.scala3` (`3.9`, the LTS) in `project/Dependencies.scala`. `it` is the
 exception on purpose: it compiles on `Versions.scala3Next` (`3.10`) against the library compiled by `3.9`. The name,
 help and bucket checks are inline macros that expand in the caller, so what a user on a newer compiler sees is only
-visible from a module that compiler builds. Keep `scala3Next` on the newest Scala 3 release.
+visible from a module that compiler builds. Keep `scala3Next` on the newest Scala 3 release. `benchmarks` is not
+published either but stays on the LTS: it measures what a service on `3.9` gets, and on `3.10.1` sbt-jmh `0.4.8`
+compiles its generated Java against an empty class directory.
 
 ```bash
 sbt compile                 # compile everything
@@ -91,7 +93,7 @@ through the instruments' `unsafe` side, so they need no effect. Add a dashboard 
 - Specs check real values read from a real registry, not only that a series exists.
 - `grafana` compares a rendered dashboard with `grafana/src/test/resources/processor.json` byte for byte. A deliberate
   change to rendering means rewriting that file; the failing spec shows the new JSON.
-- `it/` needs Docker: `prom/prometheus:v3.16.0`, `grafana/grafana:13.3.1` and `mongo:9.0`. It imports a generated
+- `it/` needs Docker: `prom/prometheus:v3.16.0`, `grafana/grafana:13.3.2` and `mongo:9.0`. It imports a generated
   dashboard into Grafana and runs every panel's queries through Grafana's datasource proxy. On Windows the forks point
   Testcontainers at `tcp://localhost:2375`, so enable Docker Desktop's "Expose daemon on tcp://localhost:2375 without
   TLS", or set `DOCKER_HOST` yourself.

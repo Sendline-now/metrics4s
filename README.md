@@ -68,10 +68,10 @@ Runs on JDK 17 or newer. `metrics4s-rapid` needs 21 and `metrics4s-kyo` needs 25
 
 ```scala
 libraryDependencies ++= Seq(
-  "now.sendline" %% "metrics4s-cats"       % "1.0.0", // core + cats-effect, with its runtime metrics
-  "now.sendline" %% "metrics4s-prometheus" % "1.0.0", // the backend, the exporter and JVM metrics
-  "now.sendline" %% "metrics4s-grafana"    % "1.0.0", // dashboards and README tables from the definitions
-  "now.sendline" %% "metrics4s-testkit"    % "1.0.0" % Test,
+  "now.sendline" %% "metrics4s-cats"       % "1.0.1", // core + cats-effect, with its runtime metrics
+  "now.sendline" %% "metrics4s-prometheus" % "1.0.1", // the backend, the exporter and JVM metrics
+  "now.sendline" %% "metrics4s-grafana"    % "1.0.1", // dashboards and README tables from the definitions
+  "now.sendline" %% "metrics4s-testkit"    % "1.0.1" % Test,
 )
 ```
 
