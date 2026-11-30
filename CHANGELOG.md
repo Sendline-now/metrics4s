@@ -5,6 +5,22 @@
 Notable changes per release. Breaking changes and how to migrate are in [COMPATIBILITY.md](COMPATIBILITY.md); what is
 not covered yet is in [ROADMAP.md](ROADMAP.md).
 
+## 1.0.1
+
+### Fixed
+
+- **`metrics4s-kyo` brought JMH onto the classpath.** `kyo-kernel` depends on JMH, and the build excludes it, but sbt
+  `2.1.0` left exclusions that name only an organization out of the POM, so the `1.0.0` POM of `metrics4s-kyo` had
+  none and a service took `jmh-core` and its generators with it. Built on sbt `2.1.2`, the exclusion is back in the
+  POM, as it was in `0.2.0`.
+
+### Changed
+
+- Built against rapid `2.9.13`, tapir `1.14.2` and sttp client `4.1.4`, with sbt `2.1.2`. The integration tests run
+  against Grafana `13.3.2`. rapid `2.9.11` wakes a cancelled fiber that sleeps with an `InterruptedException`, which
+  the rapid runtime already read as a cancellation.
+- MiMa checks every module against `1.0.0`.
+
 ## 1.0.0
 
 The first stable release. `0.2.0` went into the Sendline backend as a preview, and this release is what running it
