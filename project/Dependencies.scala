@@ -15,7 +15,7 @@ object Dependencies {
 
     val kyo = "1.0.0-RC7"
 
-    val rapid = "2.9.13"
+    val rapid = "2.10.0"
 
     val scalatest = "3.2.20"
 
@@ -26,7 +26,7 @@ object Dependencies {
     val tapir   = "1.14.2"
     val sttp    = "4.1.4"
     val mongo   = "5.15.0"
-    val mongo4s = "6.0.0"
+    val mongo4s = "6.2.0"
   }
 
   object Http4s {
@@ -94,7 +94,7 @@ object Dependencies {
     val testcontainers      = "org.testcontainers" % "testcontainers"         % Versions.testcontainers % Test
     val testcontainersMongo = "org.testcontainers" % "testcontainers-mongodb" % Versions.testcontainers % Test
     val ujson               = "com.lihaoyi"       %% "ujson"                  % Versions.ujson          % Test
-    val mongo4s             = "org.mongo4s"       %% "mongo4s-cats"           % Versions.mongo4s        % Test
+    val mongo4s             = "now.sendline"      %% "mongo4s-cats"           % Versions.mongo4s        % Test
 
     val all: Seq[ModuleID] = Seq(testcontainers, testcontainersMongo, ujson, mongo4s)
   }

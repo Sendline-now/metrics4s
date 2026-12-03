@@ -26,11 +26,11 @@
 | cats-effect | `3.7.1` |
 | ZIO | `2.1.27` |
 | Kyo | `1.0.0-RC7` |
-| rapid | `2.9.13` |
+| rapid | `2.10.0` |
 | http4s | `0.23.39` |
 | tapir | `1.14.2` |
 | sttp client | `4.1.4` |
-| MongoDB driver | `5.15.0`, with `mongo4s` `6.0.0` against MongoDB `9.0` in the integration tests. Drivers `5.6.0` to `5.13.0` carry [JAVA-6313](https://jira.mongodb.org/browse/JAVA-6313) |
+| MongoDB driver | `5.15.0`, with `mongo4s` `6.2.0` against MongoDB `9.0` in the integration tests. Drivers `5.6.0` to `5.13.0` carry [JAVA-6313](https://jira.mongodb.org/browse/JAVA-6313) |
 | Prometheus server | `v3.16.0` in the integration tests |
 | Grafana | `13.3.2` in the integration tests; the dashboards use schema version 39 |
 
