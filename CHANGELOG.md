@@ -5,6 +5,20 @@
 Notable changes per release. Breaking changes and how to migrate are in [COMPATIBILITY.md](COMPATIBILITY.md); what is
 not covered yet is in [ROADMAP.md](ROADMAP.md).
 
+## 1.1.0
+
+A minor release because `metrics4s-rapid` now brings rapid `2.10.0`, a minor release of rapid that changes what a
+cancellation does. Binary compatible with `1.0.0` and `1.0.1`, which MiMa checks.
+
+### Changed
+
+- **A rapid fiber cancelled while it waits on a callback runs its finalizers.** rapid `2.10.0` wakes such a fiber with
+  an `InterruptedException`, as it already did a sleeping one, so `guaranteeCase` reports `Canceled` and a `bracket`
+  releases. Before, the fiber was abandoned and none of its finalizers ran. `metrics4s-rapid` is built against rapid
+  `2.10.0`, so a service that uses it gets that rapid. The rapid runtime now passes the shared `EffectSuite` on a
+  fiber parked on `Task.completable`, which replaces `RapidCancellationSpec`.
+- The integration tests use `mongo4s` `6.2.0`, published as `now.sendline` since `6.1.0`, where it was `org.mongo4s`.
+
 ## 1.0.1
 
 ### Fixed

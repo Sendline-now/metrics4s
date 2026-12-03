@@ -68,10 +68,10 @@ Runs on JDK 17 or newer. `metrics4s-rapid` needs 21 and `metrics4s-kyo` needs 25
 
 ```scala
 libraryDependencies ++= Seq(
-  "now.sendline" %% "metrics4s-cats"       % "1.0.1", // core + cats-effect, with its runtime metrics
-  "now.sendline" %% "metrics4s-prometheus" % "1.0.1", // the backend, the exporter and JVM metrics
-  "now.sendline" %% "metrics4s-grafana"    % "1.0.1", // dashboards and README tables from the definitions
-  "now.sendline" %% "metrics4s-testkit"    % "1.0.1" % Test,
+  "now.sendline" %% "metrics4s-cats"       % "1.1.0", // core + cats-effect, with its runtime metrics
+  "now.sendline" %% "metrics4s-prometheus" % "1.1.0", // the backend, the exporter and JVM metrics
+  "now.sendline" %% "metrics4s-grafana"    % "1.1.0", // dashboards and README tables from the definitions
+  "now.sendline" %% "metrics4s-testkit"    % "1.1.0" % Test,
 )
 ```
 
@@ -493,7 +493,6 @@ dashboard.missingSeries(List(ProcessorMetrics.processed, ProcessorMetrics.proces
   zeros, so those panels fill as the commands run. The failure counters are, at zero, while they fit the limit.
 - The dashboards filter by the `namespace`, `service` and `pod` labels of a Kubernetes scrape. A Prometheus that
   labels its targets otherwise has to add the three when it relabels.
-- rapid cancels by interrupting a thread. A fiber cancelled while parked on a callback runs none of its finalizers.
 - Kyo does not wait for a cancelled fiber's finalizers, so they may finish after the cancellation returns.
 - ZIO fiber metrics count only the fibers started after the metrics are registered.
 - cats-effect 3.7.1 counts a timer that fires on its own thread twice in `_executed`, and `_canceled` lags behind.

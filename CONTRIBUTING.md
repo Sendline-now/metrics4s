@@ -70,7 +70,7 @@ overridden. `Dispatch` runs an effect from a callback thread, which is what scra
 The instances are tested by extending `EffectSuite` from `core`'s test sources, which the runtime modules depend on
 through `core % "test->test"`. It asks for four things: how to run an effect, an effect that never ends, a timeout and
 the runtime's native way to use an `Allocated`. A new runtime gets the same coverage as the existing four by passing
-it, and where it cannot pass a case, a spec of its own pins down what it does instead, as `RapidCancellationSpec` does.
+it, and where it cannot pass a case, a spec of its own pins down what it does instead.
 
 `guaranteeCase` must report cancellation as `ExitCase.Canceled`. Kyo and rapid do not surface it as such by default:
 Kyo closes an abandoned fiber with `KyoException("fiber abandoned")`, and rapid interrupts a thread, which surfaces as
