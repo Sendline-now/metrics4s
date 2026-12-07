@@ -17,6 +17,8 @@ and `core` depends on nothing.
 [![Scala 3](https://img.shields.io/badge/Scala-3-blue)](https://www.scala-lang.org/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://www.apache.org/licenses/LICENSE-2.0)
 
+If metrics4s saves you time, a ⭐ on GitHub helps other Scala developers find it.
+
 The conventions a metrics guide asks people to remember are what the constructors do:
 
 - **Names are checked where they are written.** A counter named `_total` or a duration histogram that does not end in
@@ -58,6 +60,8 @@ flowchart LR
 * [Integrations](#integrations)
 * [Modules](#modules)
 * [Known gaps](#known-gaps)
+* [How it compares](#how-it-compares)
+* [Adopters](#adopters)
 * [Contributing](#contributing)
 * [Recipes](RECIPES.md), [Design notes](DESIGN.md), [Roadmap](ROADMAP.md), [Changelog](CHANGELOG.md),
   [Compatibility](COMPATIBILITY.md), [Benchmarks](BENCHMARKS.md)
@@ -498,6 +502,25 @@ dashboard.missingSeries(List(ProcessorMetrics.processed, ProcessorMetrics.proces
 - cats-effect 3.7.1 counts a timer that fires on its own thread twice in `_executed`, and `_canceled` lags behind.
 - `metrics4s_callback_errors_total` is read in the same scrape as the callbacks it counts, so a scrape shows the
   failures up to the one before it.
+
+## How it compares
+
+- **[prometheus4cats](https://github.com/permutive-engineering/prometheus4cats)** is also a typed Prometheus API,
+  for `cats-effect`. `metrics4s` checks Prometheus naming at compile time, makes the unit a type, runs on four
+  runtimes, and builds Grafana dashboards from the same definitions.
+- **[otel4s](https://github.com/typelevel/otel4s)** implements OpenTelemetry on `cats-effect`. If you are
+  standardizing on OpenTelemetry, use it. `metrics4s` is Prometheus-native and nothing else.
+- **[Kamon](https://github.com/kamon-io/Kamon)** instruments libraries for you and comes with its own APM. `metrics4s`
+  is the metrics you define yourself, checked by the compiler.
+- **ZIO's built-in metrics** are part of `ZIO` and export through
+  [zio-metrics-connectors](https://github.com/zio/zio-metrics-connectors). `metrics4s` gives the same definitions to
+  services on every runtime.
+
+## Adopters
+
+- [Sendline](https://sendline.now)
+
+Using metrics4s in production? Open a pull request adding your company to this list.
 
 ## Contributing
 
