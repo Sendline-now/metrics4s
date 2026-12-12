@@ -6,7 +6,7 @@ import io.prometheus.metrics.model.registry.PrometheusRegistry
 import io.prometheus.metrics.model.snapshots.{Labels as PrometheusLabels, *}
 
 import metrics4s.*
-import metrics4s.grafana.Dashboard
+import metrics4s.grafana.{Dashboard, GrafanaError}
 import metrics4s.prometheus.{PrometheusMetrics, PrometheusScrape}
 
 final case class HistogramValue(count: Long, sum: Double, buckets: List[(Double, Long)])
@@ -23,6 +23,8 @@ final class MetricsTestkit private (val registry: PrometheusRegistry):
   def families: Set[String] = registry.scrape().stream().iterator().asScala.map(_.getMetadata.getName).toSet
 
   def exposedSeries: Set[String] = series.keySet.map(_.takeWhile(char => char != '{' && char != ' '))
+
+  def checkedMissingSeries(dashboard: Dashboard): Either[GrafanaError, Set[String]] = dashboard.checkedReads.map(_ -- exposedSeries)
 
   def missingSeries(dashboard: Dashboard): Set[String] = dashboard.reads -- exposedSeries
 
@@ -67,8 +69,18 @@ object MetricsTestkit:
     exposition.linesIterator
       .filterNot(line => line.isEmpty || line.startsWith("#"))
       .map { line =>
-        val separator = line.lastIndexOf(' ')
-        line.take(separator) -> valueOf(line.drop(separator + 1))
+        var quoted  = false
+        var escaped = false
+        var end     = 0
+        while end < line.length && (quoted || !line(end).isWhitespace) do
+          val char = line(end)
+          if escaped then escaped = false
+          else if char == '\\' && quoted then escaped = true
+          else if char == '"' then quoted = !quoted
+          end += 1
+        val parts   = line.drop(end).trim.split("\\s+")
+        require(end > 0 && !quoted && (parts.length == 1 || parts.length == 2 && parts(1).toLongOption.isDefined), "Invalid Prometheus sample")
+        line.take(end) -> valueOf(parts.head)
       }
       .toMap
 

@@ -18,7 +18,7 @@ object Main extends ZIOAppDefault:
 
   def run =
     for
-      _                 <- PrometheusExporter.allocated[Task](9090, registry).toScoped
+      _                 <- PrometheusExporter.allocated[Task]("127.0.0.1", 9090, registry).toScoped
       _                 <- PrometheusMetrics.jvm[Task](registry)
       _                 <- ZioRuntimeMetrics.scoped
       (processed, _, _) <- Metrics[Task].registerAll((ProcessorMetrics.processed, ProcessorMetrics.processTime, ProcessorMetrics.cacheSize))

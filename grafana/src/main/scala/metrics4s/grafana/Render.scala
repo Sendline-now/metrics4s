@@ -5,18 +5,28 @@ import metrics4s.grafana.Json.{arr, bool, num, obj, str}
 private[grafana] object Render:
   private val Datasource: Json = obj("type" -> str("prometheus"), "uid" -> str("${datasource}"))
 
-  private val FixedWindow = """rate\([^)]*\[\d+[smhdw]\]""".r
+  private val FixedWindow = """(?i)\b(?:i?rate|increase|delta)\s*\([^)]*\[\s*\d""".r
 
   private final case class Layout(y: Int, id: Int, panels: Vector[Json])
 
-  def dashboard(dashboard: Dashboard): Either[GrafanaError, Json] =
+  final case class Compiled(json: Json, reads: Set[String], own: Set[String])
+
+  def dashboard(dashboard: Dashboard): Either[GrafanaError, Compiled] =
+    if !dashboard.uid.matches("[a-zA-Z0-9_-]{1,40}") then return Left(GrafanaError.InvalidUid(dashboard.uid))
+    val reads                                            = Set.newBuilder[String]
+    val own                                              = Set.newBuilder[String]
+    def collect(target: Target, shared: Boolean): Target =
+      reads ++= target.reads
+      if !shared then own ++= target.reads
+      dashboard.scope.adapt(target)
+
     dashboard.sections
       .foldLeft[Either[GrafanaError, Layout]](Right(Layout(0, 1, Vector.empty))) { (acc, section) =>
-        acc.flatMap(layout => place(section, layout))
+        acc.flatMap(layout => place(section, layout, collect))
       }
-      .map(layout => header(dashboard, layout.panels.toList))
+      .map(layout => Compiled(header(dashboard, layout.panels.toList), reads.result(), own.result()))
 
-  private def place(section: Section, layout: Layout): Either[GrafanaError, Layout] =
+  private def place(section: Section, layout: Layout, collect: (Target, Boolean) => Target): Either[GrafanaError, Layout] =
     section match
       case stats: Stats =>
         stats.stats
@@ -24,7 +34,8 @@ private[grafana] object Render:
             acc.flatMap { done =>
               val index = done.size
               thresholdsOf(stat).flatMap(_ => stat.target).flatMap { target =>
-                validated(stat.title, List(target)).map(_ => done :+ statJson(stat, target, layout.id + index, (index % 6) * 4, layout.y + (index / 6) * 4))
+                validated(stat.title, List(target))
+                  .map(_ => done :+ statJson(stat, collect(target, false), layout.id + index, (index % 6) * 4, layout.y + (index / 6) * 4))
               }
             }
           }
@@ -36,7 +47,14 @@ private[grafana] object Render:
             acc.flatMap { done =>
               val index = done.size
               panel.targets.flatMap(targets => validated(panel.title, targets)).map { targets =>
-                done :+ timeseriesJson(panel, targets, layout.id + 1 + index, (index % 2) * 12, layout.y + 1 + (index / 2) * 8)
+                done :+ timeseriesJson(
+                  panel,
+                  targets.map(target => collect(target, row.shared)),
+                  fromZero = row.shared || !panel.signed,
+                  layout.id + 1 + index,
+                  (index % 2) * 12,
+                  layout.y + 1 + (index / 2) * 8,
+                )
               }
             }
           }
@@ -48,7 +66,7 @@ private[grafana] object Render:
     if targets.isEmpty then Left(GrafanaError.EmptyPanel(title))
     else
       targets.collectFirst {
-        case target if !target.expr.contains(Query.Filter)            => GrafanaError.UnfilteredQuery(title, target.expr)
+        case target if !Query.filtered(target.expr)                   => GrafanaError.UnfilteredQuery(title, target.expr)
         case target if FixedWindow.findFirstIn(target.expr).isDefined => GrafanaError.FixedRateWindow(title, target.expr)
       }
         .toLeft(targets)
@@ -96,16 +114,17 @@ private[grafana] object Render:
           )
         )
       ),
-      "templating"    -> obj("list" -> arr(variables(dashboard.services)*)),
+      "templating"    -> obj("list" -> arr(variables(dashboard.services, dashboard.scope)*)),
       "panels"        -> Json.Arr(panels),
     )
 
-  private def variables(services: ServiceFilter): List[Json] =
-    val namespaces = s"""label_values(up{service=~"${services.regex}"},namespace)"""
-    val inService  = s"""label_values(up{namespace="$$namespace", service=~"${services.regex}"},service)"""
+  private def variables(services: ServiceFilter, scope: DashboardScope): List[Json] =
+    val regex      = LabelMatch.quoted(services.regex)
+    val namespaces = s"""label_values(up{service=~${regex}},namespace)"""
+    val inService  = s"""label_values(up{namespace="$$namespace", service=~${regex}},service)"""
     val pods       = """label_values(up{namespace="$namespace", service=~"$service"},pod)"""
 
-    List(
+    val datasource = List(
       obj(
         "name"             -> str("datasource"),
         "label"            -> str("Data source"),
@@ -118,10 +137,20 @@ private[grafana] object Render:
         "allowCustomValue" -> bool(false),
         "options"          -> arr(),
       ),
-      queryVariable("namespace", "Namespace", namespaces, multi = None),
-      queryVariable("service", "Service", inService, multi = Some(services.regex)),
-      queryVariable("pod", "Pod", pods, multi = Some(".*")),
     )
+    val filters    = scope match
+      case DashboardScope.Kubernetes  =>
+        List(
+          queryVariable("namespace", "Namespace", namespaces, multi = None),
+          queryVariable("service", "Service", inService, multi = Some(services.regex)),
+          queryVariable("pod", "Pod", pods, multi = Some(".*")),
+        )
+      case DashboardScope.JobInstance =>
+        List(
+          queryVariable("job", "Job", s"""label_values(up{job=~$regex},job)""", Some(services.regex)),
+          queryVariable("instance", "Instance", """label_values(up{job=~"$job"},instance)""", Some(".*"))
+        )
+    datasource ++ filters
 
   private def queryVariable(name: String, label: String, query: String, multi: Option[String]): Json =
     val fields = List(
@@ -184,7 +213,7 @@ private[grafana] object Render:
       "targets"     -> arr(targetJson(target, 0, legend = stat.named)),
     )
 
-  private def timeseriesJson(panel: Panel, targets: List[Target], id: Int, x: Int, y: Int): Json =
+  private def timeseriesJson(panel: Panel, targets: List[Target], fromZero: Boolean, id: Int, x: Int, y: Int): Json =
     obj(
       "type"        -> str("timeseries"),
       "title"       -> str(panel.title),
@@ -193,15 +222,16 @@ private[grafana] object Render:
       "datasource"  -> Datasource,
       "gridPos"     -> gridPos(8, 12, x, y),
       "fieldConfig" -> obj(
-        "defaults"  -> obj(
-          "unit"   -> str(panel.unit),
-          "custom" -> obj(
-            "lineWidth"   -> num(1),
-            "fillOpacity" -> num(10),
-            "showPoints"  -> str("auto"),
-            "stacking"    -> obj("mode" -> str("none"), "group" -> str("A")),
-          ),
-          "min"    -> num(0),
+        "defaults"  -> Json.Obj(
+          List(
+            "unit"   -> str(panel.unit),
+            "custom" -> obj(
+              "lineWidth"   -> num(1),
+              "fillOpacity" -> num(10),
+              "showPoints"  -> str("auto"),
+              "stacking"    -> obj("mode" -> str("none"), "group" -> str("A")),
+            ),
+          ) ++ Option.when(fromZero)("min" -> num(0))
         ),
         "overrides" -> arr(),
       ),

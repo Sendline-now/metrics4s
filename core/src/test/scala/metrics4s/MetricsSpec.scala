@@ -316,7 +316,7 @@ final class MetricsSpec extends AnyWordSpec, Matchers:
 
       Eval.run(size.set(2048L))
       Eval.run(delay.set(1500.micros))
-      Eval.run(usage.set(0.75))
+      Eval.run(usage.set(Ratio(0.75)))
 
       (backend.series("cache_size_bytes"), backend.series("probe_delay_seconds"), backend.series("cache_usage_ratio")) shouldBe (
         Map(Nil -> 2048.0),

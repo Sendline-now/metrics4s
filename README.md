@@ -68,70 +68,47 @@ flowchart LR
 
 ## Quick start
 
+Coming from 1.x, read the [migration guide](MIGRATION.md) first: some series and method signatures changed.
+
 Runs on JDK 17 or newer. `metrics4s-rapid` needs 21 and `metrics4s-kyo` needs 25, like the libraries they wrap.
 
 ```scala
 libraryDependencies ++= Seq(
-  "now.sendline" %% "metrics4s-cats"       % "1.1.0", // core + cats-effect, with its runtime metrics
-  "now.sendline" %% "metrics4s-prometheus" % "1.1.0", // the backend, the exporter and JVM metrics
-  "now.sendline" %% "metrics4s-grafana"    % "1.1.0", // dashboards and README tables from the definitions
-  "now.sendline" %% "metrics4s-testkit"    % "1.1.0" % Test,
+  "now.sendline" %% "metrics4s-cats"       % "2.0.0", // core + cats-effect, with its runtime metrics
+  "now.sendline" %% "metrics4s-prometheus" % "2.0.0", // the backend, the exporter and JVM metrics
+  "now.sendline" %% "metrics4s-grafana"    % "2.0.0", // dashboards and README tables from the definitions
+  "now.sendline" %% "metrics4s-testkit"    % "2.0.0" % Test,
 )
 ```
 
-```scala
-import scala.concurrent.duration.FiniteDuration
+The first example uses only the cats and Prometheus modules. Start it with `sbt run` and leave it running.
 
+```scala
 import cats.effect.{IO, IOApp, Resource}
 import io.prometheus.metrics.model.registry.PrometheusRegistry
 
-import metrics4s.*
+import metrics4s.Counter
 import metrics4s.prometheus.{PrometheusExporter, PrometheusMetrics}
-import metrics4s.runtime.cats.CatsRuntimeMetrics
 
-import metrics4s.runtime.cats.CatsInstances.given
 import metrics4s.runtime.cats.syntax.given
+import metrics4s.runtime.cats.CatsInstances.given
 
-enum Outcome derives LabelValue:
-  case Ok, Skipped, Error
-
-object Outcome:
-  given Labels[Outcome] = Labels.single("outcome")
-
-object ProcessorMetrics:
-  val processed   = Counter("processor_items", "Processed items by outcome").labelled[Outcome]
-  val processTime = Histogram.seconds("processor_process_seconds", "Processing of one item", Buckets.Normal)
-  val cacheSize   = Gauge("processor_cache_entries", "Entries in the cache")
-
-final class Processor(
-    processed: CounterOf[IO, Long, Outcome],
-    processTime: HistogramOf[IO, FiniteDuration, NoLabels],
-):
-  def handle(item: String): IO[Unit] =
-    processTime.timed(IO.println(item)) >> processed.inc(Outcome.Ok)
-
-object Main extends IOApp.Simple:
-  def run: IO[Unit] =
+object FirstMetric extends IOApp.Simple:
+  def server(port: Int): Resource[IO, PrometheusExporter] =
     val registry = PrometheusRegistry()
-    given Metrics[IO] = PrometheusMetrics[IO](registry)
+    val metrics = PrometheusMetrics[IO](registry)
+    for
+      jobs <- Resource.eval(metrics.register(Counter("jobs", "Completed jobs")))
+      _ <- Resource.eval(jobs.inc())
+      exporter <- PrometheusExporter.allocated[IO]("127.0.0.1", port, registry).toResource
+    yield exporter
 
-    val processor =
-      for
-        _                                   <- PrometheusExporter.allocated[IO](9090, registry).toResource
-        _                                   <- Resource.eval(PrometheusMetrics.jvm[IO](registry))
-        _                                   <- CatsRuntimeMetrics.resource[IO]()
-        (processed, processTime, cacheSize) <- Resource.eval(
-                                                 Metrics[IO].registerAll((ProcessorMetrics.processed, ProcessorMetrics.processTime, ProcessorMetrics.cacheSize))
-                                               )
-        _                                   <- Resource.eval(cacheSize.set(0))
-      yield Processor(processed, processTime)
-
-    processor.use(_.handle("first item"))
+  def run: IO[Unit] = server(9464).use(_ => IO.never)
 ```
 
-`http://localhost:9090/metrics` now serves `processor_items_total{outcome="ok"}`, `{outcome="skipped"}` and
-`{outcome="error"}` from the first scrape (the last two at zero), the classic `processor_process_seconds_bucket`
-series, the cats-effect runtime and the JVM.
+In a second terminal run `curl -fsS http://127.0.0.1:9464/metrics`. Look for `jobs_total 1` (possibly printed as
+`1.0`). Stop the process with Ctrl+C. The [processor example](it/src/test/scala/metrics4s/it/docs/QuickStart.scala)
+adds typed outcomes, a histogram, a gauge and runtime metrics on loopback port 9090.
 
 Swap `metrics4s-cats` for `metrics4s-zio`, `-kyo` or `-rapid` and the matching `*Instances.given` import to change
 runtime. The definitions and the calls stay the same. [RECIPES.md](RECIPES.md) has a ZIO service, labels known only at
@@ -144,9 +121,9 @@ Three things the compiler cannot check:
 - **Give every copy of the app its own registry.** `PrometheusRegistry.defaultRegistry` is global to the JVM, so when
   a test run starts the app twice, the second copy finds its names taken and fails to register. Create a
   `PrometheusRegistry()` and hand the same one to the exporter.
-- **Serve the metrics on a port of their own.** `PrometheusExporter.allocated(9464, registry)` listens apart from the
-  API, so `/metrics` never goes out through the public ingress, and `allocated("10.0.0.5", 9464, registry)` listens on
-  one interface only. A port that is taken fails with an `ExporterException` that names it.
+- **Choose the listening address.** `PrometheusExporter.allocated("127.0.0.1", 9464, registry)` is local.
+  The overload without a host may listen on all interfaces. For remote scrapes bind a private interface and restrict
+  access to the collector. A port that is taken fails with an `ExporterException` that names it.
 - **Label only from closed sets:** an enum, a list known at startup (`LabelValue.enumerated`), or
   `LabelValue.bounded` for a value the deployment fixes, such as the build's version in an `Info`. A user id, a path
   or an error message adds a series for every value it ever takes.
@@ -158,9 +135,9 @@ A definition is a value with no effect and no registry. It is checked when it is
 | Constructor | Name must | Records | Exposed as |
 | --- | --- | --- | --- |
 | `Counter` | not end with `_total`, `_seconds`, `_bytes` | `Long` | `<name>_total` |
-| `Counter.seconds`, `Counter.bytes` | end with the unit | `FiniteDuration`, `Long` | `<name>_total` |
+| `Counter.seconds`, `Counter.bytes` | end with the unit | `FiniteDuration`, `ByteCount` | `<name>_total` |
 | `Gauge` | not end with `_seconds`, `_bytes`, `_ratio` | `Double` | `<name>` |
-| `Gauge.seconds`, `Gauge.bytes`, `Gauge.ratio` | end with the unit | `FiniteDuration`, `Long`, `Double` | `<name>` |
+| `Gauge.seconds`, `Gauge.bytes`, `Gauge.ratio` | end with the unit | `FiniteDuration`, `Long`, `Ratio` | `<name>` |
 | `Histogram.seconds`, `Histogram.bytes` | end with the unit | `FiniteDuration`, `Long` | `_bucket`, `_sum`, `_count` |
 | `Histogram.sizes` | not end with `_seconds`, `_bytes` | `Long` | `_bucket`, `_sum`, `_count` |
 | `Info` | not end with `_seconds`, `_bytes` | its labels | `<name>_info`, always `1` |
@@ -228,6 +205,12 @@ A definition chooses otherwise with `.withPreCreation`:
 Registration also refuses two label values that render the same, and the label names a hand-built `Labels` got past
 the compiler.
 
+The active limit is separate. `MetricsConfig.default.withSeriesLimit(5000)` bounds each recorded metric.
+`withSeriesLimit(definition, 1000)` overrides that budget by name. `LabelValue.bounded` supplies a rendering function
+and cannot bound the number of inputs. New series beyond the cap are dropped and counted by `metrics.droppedUpdates`
+and, on Prometheus, by `metrics4s_dropped_updates_total{metric}`, which appears with the first dropped update.
+See [overflow modes and lifetimes](MIGRATION.md) for explicit rejection or a reserved fallback.
+
 ## Recording
 
 `Metrics[F].register(definition)` gives an instrument, and `registerAll` gives a tuple of them, which compiles only
@@ -242,7 +225,7 @@ gauge.set(Outcome.Ok, 42)
 inFlight.inc(Outcome.Ok); inFlight.dec(Outcome.Ok)
 inFlight.track(Outcome.Ok)(fa)             // one more while fa runs, one less once it ends, fails or is cancelled
 lastRun.timed(fa)                          // a gauge of seconds keeps how long the last run took
-gauge.replace(Map(Outcome.Ok -> 3))        // the rest goes to 0, or is removed when the label is bounded
+gauge.replace(Map(Outcome.Ok -> 3))        // zero omitted pre-created keys and remove omitted lazy keys
 histogram.observe(Outcome.Ok, 250.millis)
 histogram.timed(Outcome.Ok)(fa)            // a success and a failure are recorded, a cancellation is not
 histogram.timedBy(fa)(result => if result.isRight then Outcome.Ok else Outcome.Error)
@@ -341,7 +324,7 @@ The runtime metrics export the families commons exports, with the same names, ty
 ```scala
 given Metrics[IO] = PrometheusMetrics[IO](registry)              // or PrometheusMetrics[IO](registry, MetricsConfig.default.withPreCreateLimit(50000))
 PrometheusMetrics.jvm[IO](registry)                              // the client's own JVM metrics: jvm_memory_used_bytes, process_cpu_seconds_total, ...
-PrometheusExporter.allocated[IO](9090, registry).toResource      // HTTPServer; port 0 picks a free one, exporter.port says which
+PrometheusExporter.allocated[IO]("127.0.0.1", 9090, registry).toResource      // HTTPServer; port 0 picks a free one, exporter.port says which
 PrometheusExporter.allocated[IO]("127.0.0.1", 9464, registry).toResource // only on the interface it is given
 PrometheusScrape.text(registry)                                  // the exposition, for a /metrics route of your own
 ```
@@ -373,7 +356,15 @@ yield
 * `series` is the exposition as a map, keyed `name{a="x",b="y"}` the way the dashboards read it.
 * `missingSeries(dashboard)` lists every series a dashboard queries that the registry does not export.
 
+To serve the text on an existing server use `Http4sExporter.routes[IO](PrometheusScrape.text(registry))`
+or `TapirExporter.endpoint[IO](PrometheusScrape.text(registry))`. Mount these GET handlers behind your internal
+access controls. Each request evaluates the scrape again.
+
 ## Dashboards
+
+Kubernetes is the default. Use `dashboard.withScope(DashboardScope.JobInstance)` for a conventional Prometheus
+deployment. The service filter then selects jobs. Use `checkedMissingSeries` to distinguish invalid queries from
+missing series. [Migration and alert rules](MIGRATION.md) includes a complete example.
 
 `metrics4s-grafana` builds the dashboard JSON from the definitions:
 
@@ -397,7 +388,8 @@ dashboard.writeTo(Paths.get("metrics"))
   - no `__inputs`, and a `datasource` variable;
   - `namespace`, `service` and `pod` variables read from `up`, and every query filtered by all three;
   - `$__rate_interval` everywhere, and `sum by (le)` in every quantile;
-  - the unit taken from the definition;
+  - the unit taken from the definition, and an axis from zero unless the values can go below it: a plain or seconds
+    gauge and a custom panel scale to their values;
   - a fixed `uid`, unique ids, and a 24-wide grid with nothing overlapping;
   - the group tag and links.
   A custom query that breaks one of these rules fails `render`.
@@ -417,9 +409,9 @@ dashboard.writeTo(Paths.get("metrics"))
 * `dashboard.missingSeries(definitions)` lists the series the dashboard's own panels and stats read that none of the
   definitions serves, such as a panel left behind by a renamed metric. One line in a test gives every service the
   check. The shared rows are left out: the library checks them against its own definitions.
-* `Rows.catsEffect`, `Rows.zio`, `Rows.kyo`, `Rows.jvm`, `Rows.httpServer`, `Rows.httpClient` and `Rows.mongo` are the
-  shared rows. The cats-effect and JVM rows query exactly what the hand-written merger and descriptions dashboards
-  query.
+* `Rows.catsEffect`, `Rows.zio`, `Rows.kyo`, `Rows.jvm`, `Rows.httpServer`, `Rows.httpClient`, `Rows.sttp` and
+  `Rows.mongo` are the shared rows. The cats-effect and JVM rows query exactly what the hand-written merger and
+  descriptions dashboards query.
 * Keep the rendered JSON in the repository and compare it in a test, so a metric changed without its dashboard fails
   the build.
 * `MetricsDoc.markdown(definitions*)` writes the `Metric | Type | Labels | What` table for `metrics/README.md`, with the
@@ -433,7 +425,9 @@ data through Grafana's Prometheus datasource, scraped by Prometheus 3.16 from a 
 
 ## Integrations
 
-All four share the HTTP definitions in `metrics4s-http`, so one dashboard row fits whichever is used. Routes are
+Use `Rows.httpServer` for http4s and Tapir, `Rows.httpClient` for http4s clients and `Rows.sttp` for sttp.
+The matching definitions, for `MetricsDoc` and `missingSeries`, are `HttpServerMetrics.definitions`,
+`HttpClientMetrics.definitions` and `SttpMetrics.definitions`. Routes are
 templates from a closed set, and status is a class. A server always answers, so its `StatusClass` is `1xx` to `5xx`,
 an exception being `5xx`. A client can be left without an answer, so its `ClientStatus` has `failed` as well.
 
@@ -472,7 +466,8 @@ dashboard.missingSeries(List(ProcessorMetrics.processed, ProcessorMetrics.proces
 | Module | Metrics |
 | --- | --- |
 | `metrics4s-http4s`, `metrics4s-tapir` | `http_server_requests_total{route, status}`, `http_server_request_seconds{route}`, `http_server_in_flight` |
-| `metrics4s-http4s`, `metrics4s-sttp` | `http_client_requests_total{operation, status}`, `http_client_request_seconds{operation}`, `http_client_in_flight` |
+| `metrics4s-sttp` | `http_client_requests_total{operation, status}`, `http_client_response_handling_seconds{operation}`, `http_client_in_flight` |
+| `metrics4s-http4s` | `http_client_requests_total{operation, status}`, `http_client_request_seconds{operation}`, `http_client_in_flight` |
 | `metrics4s-mongo` | `mongo_command_seconds{command, collection}`, `mongo_command_failures_total{command, collection}`, `mongo_pool_connections{state}`, `mongo_pool_checkout_seconds`, `mongo_pool_checkout_failures_total{reason}` |
 
 ## Modules
@@ -481,7 +476,8 @@ dashboard.missingSeries(List(ProcessorMetrics.processed, ProcessorMetrics.proces
 | --- | --- | --- |
 | `metrics4s-core` | nothing | Definitions, labels, instruments, callbacks, `Effect`/`Dispatch`/`Allocated`, the backend SPI |
 | `metrics4s-prometheus` | core, Prometheus client 1.10 | The backend, the exporter, JVM metrics |
-| `metrics4s-cats`, `-zio`, `-kyo`, `-rapid` | core, the runtime | Instances, resource adapters, runtime metrics |
+| `metrics4s-rapid` | core, rapid | `Effect` and `Dispatch` instances |
+| `metrics4s-cats`, `-zio`, `-kyo` | core, the runtime | Instances, resource adapters, runtime metrics |
 | `metrics4s-testkit` | prometheus, grafana | A registry per test, typed reads, dashboard coverage |
 | `metrics4s-grafana` | core | Dashboards and README tables |
 | `metrics4s-http` | core | The HTTP definitions the HTTP integrations share |
@@ -495,8 +491,6 @@ dashboard.missingSeries(List(ProcessorMetrics.processed, ProcessorMetrics.proces
 - `process_resident_memory_bytes` is read from `/proc`, so it exists only on Linux. On macOS that JVM panel is empty.
 - MongoDB command times are not created up front: commands times collections times buckets would be thousands of
   zeros, so those panels fill as the commands run. The failure counters are, at zero, while they fit the limit.
-- The dashboards filter by the `namespace`, `service` and `pod` labels of a Kubernetes scrape. A Prometheus that
-  labels its targets otherwise has to add the three when it relabels.
 - Kyo does not wait for a cancelled fiber's finalizers, so they may finish after the cancellation returns.
 - ZIO fiber metrics count only the fibers started after the metrics are registered.
 - cats-effect 3.7.1 counts a timer that fires on its own thread twice in `_executed`, and `_canceled` lags behind.

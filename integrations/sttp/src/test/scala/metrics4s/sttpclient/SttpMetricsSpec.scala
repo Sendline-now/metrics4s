@@ -13,15 +13,26 @@ import sttp.model.StatusCode
 import metrics4s.{Eval, Metrics}
 import metrics4s.http.*
 import metrics4s.testkit.MetricsTestkit
+import metrics4s.grafana.{Dashboard, Row, Rows, ServiceFilter}
 
 import metrics4s.Eval.given
 
 final class SttpMetricsSpec extends AnyWordSpec, Matchers:
+  "the sttp client definitions" should {
+    "describe the same series the recorder registers, and serve every series the shared sttp row reads" in {
+      val testkit = MetricsTestkit()
+      val _       = Eval.run(SttpMetrics.register[Eval](List("get-user"))(using testkit.metrics[Eval]))
+      val board   = Dashboard("api", "Line / api", "line", ServiceFilter.regex("api"))(Row("sttp")(Rows.sttp.panels*))
+
+      (SttpMetrics.definitions.map(_.name.value).toSet, board.missingSeries(SttpMetrics.definitions)) shouldBe (testkit.families, Set.empty)
+    }
+  }
+
   "the sttp client metrics" should {
     "count requests by operation and status class, and the ones that never got a response as failed" in {
       val testkit         = MetricsTestkit()
       given Metrics[Eval] = testkit.metrics[Eval]
-      val defs            = HttpClientMetrics(List("get-user"))
+      val defs            = HttpClientMetrics.handled(List("get-user"))
 
       val stub = SyncBackendStub
         .whenRequestMatches(_.uri.path == List("users", "1"))
@@ -55,7 +66,7 @@ final class SttpMetricsSpec extends AnyWordSpec, Matchers:
     "leave nothing in flight and count nothing of a call that is interrupted, which is how sttp reports a cancellation" in {
       val testkit         = MetricsTestkit()
       given Metrics[Eval] = testkit.metrics[Eval]
-      val defs            = HttpClientMetrics(List("get-user"))
+      val defs            = HttpClientMetrics.handled(List("get-user"))
       val stub            = SyncBackendStub.whenAnyRequest.thenThrow(InterruptedException("canceled"))
       val backend         = SttpMetrics.wrap(stub, Eval.run(SttpMetrics.register[Eval](List("get-user"))))(_ => Some("get-user"))
 

@@ -19,9 +19,29 @@ trait Metrics[F[*]]:
   def register[L](definition: InfoDef[L]): F[InfoOf[F, L]]
   def registerAll[T <: Tuple](definitions: T)(using Tuple.Union[T] <:< MetricDef): F[Metrics.Instruments[F, T]]
 
+  def allocatedAll[T <: Tuple](definitions: T)(using Tuple.Union[T] <:< MetricDef)(using F: Effect[F]): Allocated[F, Metrics.Instruments[F, T]] =
+    Allocated.make(registerAll(definitions)) { instruments =>
+      instruments.productIterator.foldLeft(F.unit) { (rest, instrument) =>
+        val release = F.suspend {
+          instrument match
+            case value: CounterOf[?, ?, ?]   => value.unregister.asInstanceOf[F[Unit]]
+            case value: GaugeOf[?, ?, ?]     => value.unregister.asInstanceOf[F[Unit]]
+            case value: HistogramOf[?, ?, ?] => value.unregister.asInstanceOf[F[Unit]]
+            case value: InfoOf[?, ?]         => value.unregister.asInstanceOf[F[Unit]]
+            case _                           => F.raiseError[Unit](IllegalArgumentException("Invalid instrument"))
+        }
+        F.guarantee(release)(rest)
+      }
+    }
+
+  final def allocated[D <: MetricDef](definition: D)(using Effect[F]): Allocated[F, Metrics.Instrument[F, D]] =
+    allocatedAll(Tuple1(definition)).map(_.head)
+
   def observe[V, L](definition: ObservableDef[V, L])(report: Observer[V, L] => Unit): Allocated[F, Unit]
   def observeAll[S](read: => S)(observations: Observation[S]*): Allocated[F, Unit]
   def observeAllF[S](read: F[S], timeout: FiniteDuration)(observations: Observation[S]*)(using Dispatch[F]): Allocated[F, Unit]
+
+  def droppedUpdates(using F: Effect[F]): F[Long] = F.pure(0L)
 
   def backend: MetricsBackend
 
@@ -30,7 +50,7 @@ trait Metrics[F[*]]:
       case _: (N =:= mirror.MirroredElemLabels) =>
         summonFrom {
           case _: (Metrics.Instruments[F, V] <:< mirror.MirroredElemTypes) =>
-            F.map(registerAll(definitions.toTuple)(using summonInline[Tuple.Union[V] <:< MetricDef]))(mirror.fromProduct)
+            F.map(allocatedAll(definitions.toTuple)(using summonInline[Tuple.Union[V] <:< MetricDef]).map(mirror.fromProduct).allocate)(_._1)
           case _                                                           => error("Give each field of the case class the type of the instrument its definition registers as")
         }
       case _                                    => error("Name the definitions after the fields of the case class they fill, in their order, as in (requests = requestsDef, duration = durationDef)")

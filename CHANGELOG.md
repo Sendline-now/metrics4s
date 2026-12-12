@@ -5,6 +5,31 @@
 Notable changes per release. Breaking changes and how to migrate are in [COMPATIBILITY.md](COMPATIBILITY.md); what is
 not covered yet is in [ROADMAP.md](ROADMAP.md).
 
+## 2.0.0
+
+### Added
+
+- Scoped registration, per-metric active series limits, overflow diagnostics and metric schema comparisons.
+- Exporter routes for http4s and Tapir, job/instance dashboards and Prometheus alerts. A rule that could never fire is
+  refused.
+- `metrics4s_dropped_updates_total{metric}` counts the updates dropped at a series limit.
+- `SttpMetrics.definitions`, for the README table and the dashboard checks.
+
+### Changed
+
+- Byte counters and ratio gauges take checked values. sttp records response handling under its own series.
+  See [migration notes](MIGRATION.md) before rolling out.
+- A panel of a plain or seconds gauge and a custom panel no longer start at zero, since their values can be negative.
+- HTTP metrics with more routes than the startup allowance register without zeros instead of failing.
+- `Series.labelValues` is deprecated and has a default, so a backend no longer has to implement it.
+- Updated HTTP and MongoDB dependencies, integration images and signing dependencies.
+
+### Fixed
+
+- Synchronous HTTP failures release the active gauge. Recording errors preserve the original failure.
+- Registration rolls back failed constructors. Callback diagnostics survive registry reuse.
+- Dashboard validation, grouping, file names, Markdown escaping and timestamped scrape parsing.
+
 ## 1.1.0
 
 A minor release because `metrics4s-rapid` now brings rapid `2.10.0`, a minor release of rapid that changes what a

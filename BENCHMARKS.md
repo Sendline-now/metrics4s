@@ -2,6 +2,8 @@
 
 [← back to the README](README.md)
 
+## Published 1.x baseline
+
 What one update costs on the hot path, against the same update on the raw Prometheus client 1.10. The benchmarks are in
 [`benchmarks/`](benchmarks/src/main/scala/metrics4s/benchmarks/HotPathBenchmark.scala) and use the `unsafe` side of
 the instruments, so the numbers are the library's own cost and not the cost of an effect system.
@@ -57,3 +59,34 @@ finalizer costs.
 
 These numbers say the typed API costs nothing on the hot path for enumerated labels, and a hash lookup for a label
 known only at startup; they are not a promise about any other machine.
+
+## Next release
+
+A single dynamic label now uses the rendered string as its lookup key. In a single-threaded JDK 25 run with
+three one-second warmups and four one-second measurements, a repeated update using an existing string
+measured about 71 operations per microsecond. Normalized allocation dropped from 24 bytes in the intermediate
+array-key implementation to below 0.01 byte per operation. A renderer that constructs a string still pays for it.
+
+When both HTTP families are pre-created, a recorder binds each route or operation to its histogram and status
+counters at registration. This trades a table of references for fewer lookups per request. A lazy family keeps the
+ordinary instrument path so that binding cannot consume the active budget ahead of traffic.
+
+## Development workloads
+
+Run `benchmarks/Jmh/run -prof gc .*JsonBenchmark.* .*SnapshotBenchmark.*` and repeat
+`benchmarks/Jmh/run -prof gc -t 1 .*EffectBenchmark.*` with `-t 8`. Snapshot uses one writer and one reader.
+The cats-effect cases include the cost of `unsafeRunSync` and use a reused exception on the failure path.
+
+Short development run on JDK 25, Windows, one fork, one 500 ms warmup and two 500 ms samples. Treat these as
+smoke checks. The older hot-path measurements above use different warmup and measurement settings.
+
+| Scenario | Size or threads | Operations per second |
+| --- | --- | --- |
+| JSON array | 100 / 1,000 / 10,000 | 212,001 / 20,221 / 1,682 |
+| Dynamic gauge replacement alongside scrape | 1,000 / 10,000 | 3,727 / 214 replacements |
+| Scrape alongside replacement | 1,000 / 10,000 | 3,045 / 190 scrapes |
+| cats-effect timed success | 1 / 8 | 41,218 / 501,221 |
+| cats-effect timed failure | 1 / 8 | 38,816 / 488,347 |
+
+`preparedHttpRequest` reuses a resolved route. Compare it with `httpRequest` in the same process configuration
+before changing a classifier. The short run showed only a small difference.

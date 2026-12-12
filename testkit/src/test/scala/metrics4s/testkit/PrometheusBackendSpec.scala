@@ -153,7 +153,7 @@ final class PrometheusBackendSpec extends AnyWordSpec, Matchers:
       val usage   = Gauge.ratio("cache_usage_ratio", "Used part of the cache")
       val gauge   = Eval.run(testkit.metrics[Eval].register(usage))
 
-      Eval.run(gauge.set(0.25))
+      Eval.run(gauge.set(metrics4s.Ratio(0.25)))
 
       val snapshot = testkit.registry.scrape().stream().iterator().asScala.find(_.getMetadata.getName == "cache_usage_ratio")
 

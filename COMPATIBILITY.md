@@ -2,6 +2,8 @@
 
 [← back to the README](README.md)
 
+What to change when moving from 1.x to `2.0.0` is in the [migration notes](MIGRATION.md).
+
 ## What the artifacts promise
 
 * **`1.0.0` is the first stable release.** A minor or a patch release after it does not break the API.
@@ -28,11 +30,11 @@
 | Kyo | `1.0.0-RC7` |
 | rapid | `2.10.0` |
 | http4s | `0.23.39` |
-| tapir | `1.14.2` |
-| sttp client | `4.1.4` |
-| MongoDB driver | `5.15.0`, with `mongo4s` `6.2.0` against MongoDB `9.0` in the integration tests. Drivers `5.6.0` to `5.13.0` carry [JAVA-6313](https://jira.mongodb.org/browse/JAVA-6313) |
-| Prometheus server | `v3.16.0` in the integration tests |
-| Grafana | `13.3.2` in the integration tests; the dashboards use schema version 39 |
+| tapir | `1.14.3` |
+| sttp client | `4.1.6` |
+| MongoDB driver | `5.17.0`, with `mongo4s` `6.3.0` against MongoDB `9.0.9` in the integration tests. Drivers `5.6.0` to `5.13.0` carry [JAVA-6313](https://jira.mongodb.org/browse/JAVA-6313) |
+| Prometheus server | `v3.17.0` in the integration tests |
+| Grafana | `13.4.0` in the integration tests; the dashboards use schema version 39 |
 
 ## Coming from 0.2.0
 
@@ -57,7 +59,7 @@ the first scrape. Code changes:
 | `monotonic` before and after, then `gauge.set(ended - started)` | `gauge.timed(fa)` |
 | `inFlight.inc() *> fa.guarantee(inFlight.dec())` | `inFlight.track(fa)` |
 | `testkit.series.keys.filter(_.startsWith("build_info{"))` | `testkit.info(build)` |
-| A `MetricsBackend` of your own | Its `Series` implement `labelValues`, the label values of the series the metric has now |
+| A `MetricsBackend` of your own | Its `Series` implement `labelValues`, the label values of the series the metric has now; not needed since `2.0.0` |
 
 A dashboard kept in the repository and compared in a test changes with these: regenerate it.
 

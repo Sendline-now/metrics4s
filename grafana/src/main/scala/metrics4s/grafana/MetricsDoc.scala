@@ -8,7 +8,7 @@ object MetricsDoc:
   val End: String = "<!-- /metrics4s:table -->"
 
   def markdown(definitions: MetricDef*): String =
-    val rows = definitions.map(definition => s"| `${exposedName(definition)}` | ${typeOf(definition)} | ${labelsOf(definition)} | ${definition.help} |")
+    val rows = definitions.map(definition => s"| `${exposedName(definition)}` | ${typeOf(definition)} | ${labelsOf(definition)} | ${escape(definition.help)} |")
 
     ("| Metric | Type | Labels | What |" :: "|---|---|---|---|" :: rows.toList).mkString("", "\n", "\n")
 
@@ -21,6 +21,16 @@ object MetricsDoc:
     if from < 0 || to < 0
     then Left(GrafanaError.MissingMarkers(begin, end))
     else Right(document.take(from + begin.length) + line + line + markdown(definitions*).replace("\n", line) + line + document.drop(to))
+
+  private def escape(value: String): String =
+    value.replace("\\", "\\\\").replace("|", "\\|").replace("\r\n", "\n").replace('\r', '\n').replace("\n", "<br>")
+
+  private def code(value: String): String =
+    val longest = "`+".r.findAllIn(value).map(_.length).maxOption.getOrElse(0)
+    val fence   = "`" * (longest + 1)
+    val padding = if longest > 0 then " " else ""
+
+    s"$fence$padding${value.replaceAll("\\R", " ").replace("|", "\\|")}$padding$fence"
 
   private def exposedName(definition: MetricDef): String =
     definition match
@@ -45,6 +55,6 @@ object MetricsDoc:
     definition.labelNames.toList
       .zip(definition.labelDomains.toList)
       .map { (name, domain) =>
-        domain.fold(s"`$name`")(values => s"`$name`: ${values.map(value => s"`$value`").mkString(", ")}")
+        domain.fold(s"`$name`")(values => s"`$name`: ${values.map(code).mkString(", ")}")
       }
       .mkString("; ")

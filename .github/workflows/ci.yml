@@ -20,6 +20,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Install minimum runtimes
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            17
+            21
+
       - name: Set up JDK
         uses: actions/setup-java@v6
         with:
@@ -47,6 +55,10 @@ jobs:
 
       - name: Test
         run: sbt "testOnly *"
+
+      - name: Test published modules on their minimum JVM
+        run: |
+          sbt 'set every Test / fork := true; set every Test / javaHome := Some(file(sys.env("JAVA_HOME_17_X64"))); core/testOnly *Spec; grafana/testOnly *Spec; testkit/testOnly *Spec; cats/testOnly *Spec; zio/testOnly *Spec; http/testOnly *Spec; http4s/testOnly *Spec; tapir/testOnly *Spec; sttp/testOnly *Spec; mongo/testOnly *Spec; set every Test / javaHome := Some(file(sys.env("JAVA_HOME_21_X64"))); rapid/testOnly *Spec'
 
       - name: Binary compatibility
         run: sbt mimaReportBinaryIssues
@@ -109,3 +121,23 @@ jobs:
 
       - name: Integration tests
         run: sbt "it/testOnly *"
+
+      - name: Resolve module and test classpaths
+        run: sbt "Test/compile"
+
+      - name: Check application, test and build dependencies
+        run: python3 .github/check-dependencies.py
+
+  images:
+    name: Check test image ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["prom/prometheus:v3.17.0", "grafana/grafana:13.4.0", "mongo:9.0.9"]
+    steps:
+      - name: Scan packages in the public image
+        run: |
+          docker run --rm aquasec/trivy:0.74.0@sha256:62b1e65e8869bc4b4c6aa4fa2b21595256c7c2f6018a9d9ad61caf87187c1969 image \
+            --image-src remote --scanners vuln --no-progress --severity HIGH,CRITICAL \
+            "${{ matrix.image }}"

@@ -160,3 +160,56 @@ final class Http4sMetricsSpec extends AsyncWordSpec, AsyncIOSpec, Matchers:
       )
     }
   }
+
+  "request construction" should {
+    "finish both recordings when the underlying handler throws synchronously" in {
+      val kit                    = MetricsTestkit()
+      given Metrics[IO]          = kit.metrics[IO]
+      val boom                   = IllegalStateException("before return")
+      val broken: HttpRoutes[IO] = cats.data.Kleisli(_ => throw boom)
+      val client                 = Client[IO](_ => throw boom)
+      val request                = Request[IO]()
+      for
+        server  <- Http4sServerMetrics[IO](templates)(classify)
+        wrapped <- Http4sClientMetrics[IO](client, templates)(classify)
+        one     <- server(broken)(request).value.attempt
+        two     <- wrapped.run(request).use_.attempt
+      yield (one, two, kit.value(HttpServerMetrics(templates).inFlight), kit.value(HttpClientMetrics(templates).inFlight)) shouldBe
+        (Left(boom), Left(boom), Some(0.0), Some(0.0))
+    }
+  }
+
+  "the exporter" should {
+    "scrape afresh on GET /metrics and ignore other paths" in {
+      val kit = MetricsTestkit()
+      val app = Http4sExporter.routes[IO](kit.text).orNotFound
+      val get = app.run(Request[IO](Method.GET, Uri.unsafeFromString("/metrics"))).flatMap(_.as[String])
+      for
+        before  <- get
+        counter <- kit.metrics[IO].register(metrics4s.Counter("calls", "Calls"))
+        _       <- counter.inc()
+        after   <- get
+        other   <- app.run(Request[IO]())
+      yield (before.contains("calls_total"), after.contains("calls_total 1"), other.status) shouldBe (false, true, Status.NotFound)
+    }
+  }
+
+  "an exhausted server metric" should {
+    "preserve the handler error when a new series is rejected" in {
+      val kit           = MetricsTestkit()
+      val config        = metrics4s.MetricsConfig.default.withSeriesLimit(HttpServerMetrics.requests, 1).withOverflow(metrics4s.Overflow.Reject)
+      given Metrics[IO] = kit.metrics[IO](config)
+      val boom          = IllegalStateException("handler")
+      val first         = Request[IO](Method.GET, Uri.unsafeFromString("/events/1"))
+      val second        = Request[IO](Method.POST, Uri.unsafeFromString("/events"))
+      val app           = HttpRoutes.of[IO] {
+        case request if request.method == Method.GET => Ok("ok")
+        case _                                       => IO.raiseError(boom)
+      }
+      for
+        middleware <- Http4sServerMetrics[IO](templates)(classify)
+        _          <- middleware(app)(first).value
+        result     <- middleware(app)(second).value.attempt
+      yield (result.left.toOption, boom.getSuppressed.length, kit.value(HttpServerMetrics.inFlight)) shouldBe (Some(boom), 1, Some(0.0))
+    }
+  }

@@ -10,8 +10,35 @@ object Target:
 
   def apply(expr: String, legend: String, reads: Set[String]): Target = new Target(expr, Some(legend), reads)
 
+enum DashboardScope:
+  case Kubernetes, JobInstance
+
+  private[grafana] def adapt(target: Target): Target =
+    this match
+      case Kubernetes  => target
+      case JobInstance =>
+        val expr   = Query.tokens.replaceAllIn(
+          target.expr,
+          matched =>
+            val token       = matched.matched
+            val replacement =
+              if token == Query.Filter then """job=~"$job", instance=~"$instance""""
+              else if token == "pod" then "instance"
+              else token
+            java.util.regex.Matcher.quoteReplacement(replacement)
+        )
+        val scoped = Target(expr, target.reads)
+        target.legend.fold(scoped)(legend => scoped.legendFormat(legend.replace("{{pod}}", "{{instance}}")))
+
 object Query:
   val Filter: String = """namespace="$namespace", service=~"$service", pod=~"$pod""""
+
+  private[grafana] val tokens = (java.util.regex.Pattern.quote(Filter) + """|"(?:[^"\\]|\\.)*"|(?<=[(, ])pod(?=[,)])""").r
+
+  private[grafana] def filtered(expr: String): Boolean =
+    val skeleton  = tokens.replaceAllIn(expr, m => if m.matched == Filter then "\u0001" else if m.matched == "pod" then "pod" else "")
+    val selectors = skeleton.split("\\{", -1).drop(1)
+    selectors.nonEmpty && selectors.forall(_.dropWhile(_.isWhitespace).startsWith("\u0001")) && !skeleton.contains("#")
 
   val RateInterval: String = "$__rate_interval"
 

@@ -180,3 +180,9 @@ class HotPathBenchmark:
   def httpRequest(): Unit =
     val started = recorder.start()
     recorder.finish(started, recorder.metrics.route(template), StatusClass.Success)
+
+  private lazy val prepared = recorder.metrics.route(template)
+
+  @Benchmark
+  def preparedHttpRequest(): Unit =
+    recorder.finish(recorder.start(), prepared, StatusClass.Success)

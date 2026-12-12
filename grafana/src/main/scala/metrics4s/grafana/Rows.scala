@@ -3,7 +3,7 @@ package metrics4s.grafana
 object Rows:
   private def byPod(series: String, matchers: String*): String = s"sum by (pod) (${Query.selector(series, matchers*)})"
 
-  private def rateByPod(series: String): String = s"sum by (pod) (${Query.rate(series)})"
+  private def rateByPod(series: String, matchers: String*): String = s"sum by (pod) (${Query.rate(series, matchers*)})"
 
   val catsEffect: Row = Row.shared("Cats Effect runtime")(
     Panel.custom("CPU starvation, /s", "ops", "`cats_effect_cpu_starvation_total`: clock drifts above the starvation threshold. Should stay at zero.")(
@@ -64,7 +64,7 @@ object Rows:
     ),
     Panel.custom("Rejected tasks, /s", "ops", "`kyo_scheduler_admission_tasks_total{decision=\"rejected\"}`: tasks the admission regulator turned away.")(
       Target(
-        rateByPod("kyo_scheduler_admission_tasks_total").replace("""pod=~"$pod"}""", """pod=~"$pod", decision="rejected"}"""),
+        rateByPod("kyo_scheduler_admission_tasks_total", """decision="rejected""""),
         "{{pod}}",
         Set("kyo_scheduler_admission_tasks_total")
       )
@@ -111,7 +111,7 @@ object Rows:
     ),
     Panel.custom("Server errors, /s", "reqps", "`http_server_requests_total{status=\"5xx\"}`: requests that failed on this side.")(
       Target(
-        s"sum by (route) (${Query.rate("http_server_requests_total").replace("""pod=~"$pod"}""", """pod=~"$pod", status="5xx"}""")})",
+        s"sum by (route) (${Query.rate("http_server_requests_total", """status="5xx"""")})",
         "{{route}}",
         Set("http_server_requests_total")
       )
@@ -121,7 +121,10 @@ object Rows:
     ),
   )
 
-  val httpClient: Row = Row.shared("HTTP client")(
+  val httpClient: Row = client("HTTP client", "http_client_request_seconds", "response headers")
+  val sttp: Row       = client("sttp client", "http_client_response_handling_seconds", "completion of response handling")
+
+  private def client(title: String, duration: String, end: String): Row = Row.shared(title)(
     Panel.custom(
       "Requests by operation and status, /s",
       "reqps",
@@ -129,8 +132,8 @@ object Rows:
     )(
       Target(s"sum by (operation, status) (${Query.rate("http_client_requests_total")})", "{{operation}} {{status}}", Set("http_client_requests_total"))
     ),
-    Panel.custom("Request time by operation, p95", "s", "`http_client_request_seconds`: from sending the request to the response headers.")(
-      Target(Query.quantile(0.95, "http_client_request_seconds_bucket", List("operation")), "{{operation}}", Set("http_client_request_seconds_bucket"))
+    Panel.custom("Request time by operation, p95", "s", s"`$duration`: from sending the request to the $end.")(
+      Target(Query.quantile(0.95, s"${duration}_bucket", List("operation")), "{{operation}}", Set(s"${duration}_bucket"))
     ),
     Panel.custom("Requests in flight", "short", "`http_client_in_flight`: requests waiting for a response.")(
       Target(byPod("http_client_in_flight"), "{{pod}}", Set("http_client_in_flight"))

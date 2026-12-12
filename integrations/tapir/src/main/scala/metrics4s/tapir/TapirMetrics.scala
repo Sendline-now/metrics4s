@@ -17,6 +17,9 @@ final class TapirMetrics[F[*]] private (val recorder: HttpServerRecorder):
   val interceptor: MetricsRequestInterceptor[F] = TapirMetrics.Interceptor[F](recorder)
 
 object TapirMetrics:
+  def allocated[F[*]](endpoints: Seq[AnyEndpoint])(using Metrics[F], Effect[F]): metrics4s.Allocated[F, TapirMetrics[F]] =
+    HttpServerMetrics(endpoints.map(template)).allocated[F].map(recorder => new TapirMetrics[F](recorder))
+
   def apply[F[*]](endpoints: Seq[AnyEndpoint])(using metrics: Metrics[F], F: Effect[F]): F[TapirMetrics[F]] =
     F.map(HttpServerMetrics(endpoints.map(template)).register[F])(recorder => new TapirMetrics[F](recorder))
 
@@ -46,3 +49,7 @@ object TapirMetrics:
         .onException((endpoint, _) => finish(recorder.metrics.route(Some(template(endpoint))), StatusClass.ServerError))
         .onInterceptorResponse(response => finish(Route.Unmatched, StatusClass.of(response.code.code)))
         .onDecodeFailure(() => finish(Route.Unmatched, StatusClass.ClientError))
+
+object TapirExporter:
+  def endpoint[F[*]](scrape: => String)(using F: Effect[F]): sttp.tapir.server.ServerEndpoint[Any, F] =
+    sttp.tapir.endpoint.get.in(sttp.tapir.stringToPath("metrics")).out(sttp.tapir.stringBody).serverLogicSuccess(_ => F.delay(scrape))

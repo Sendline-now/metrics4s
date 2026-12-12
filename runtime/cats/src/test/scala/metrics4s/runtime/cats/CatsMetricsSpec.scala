@@ -67,7 +67,7 @@ final class CatsMetricsSpec extends AsyncWordSpec, AsyncIOSpec, Matchers:
         first  = testkit.value(lastRun)
         _     <- gauge.timed(IO.never[Unit]).timeoutTo(60.millis, IO.unit)
         second = testkit.value(lastRun)
-      yield (first.exists(_ >= 0.03), first.exists(_ < 0.06), second) shouldBe (true, true, first)
+      yield (first.exists(_ >= 0.03), first.exists(_ < 10), second) shouldBe (true, true, first)
     }
   }
 

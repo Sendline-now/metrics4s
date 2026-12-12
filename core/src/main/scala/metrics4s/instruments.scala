@@ -18,6 +18,8 @@ trait CounterOf[F[*], V, L]:
 
 object CounterOf:
   trait Unsafe[V, L]:
+    private[metrics4s] def precreatedCells: Option[L => CounterCell] = None
+
     def add(labels: L, amount: V): Unit
 
     final def add(amount: V)(using labels: NoLabels =:= L): Unit = add(labels(NoLabels), amount)
@@ -56,6 +58,8 @@ trait GaugeOf[F[*], V, L]:
 
 object GaugeOf:
   trait Unsafe[V, L]:
+    private[metrics4s] def precreatedCells: Option[L => GaugeCell] = None
+
     def set(labels: L, value: V): Unit
     def add(labels: L, delta: V): Unit
 
@@ -87,6 +91,8 @@ trait HistogramOf[F[*], V, L]:
 
 object HistogramOf:
   trait Unsafe[V, L]:
+    private[metrics4s] def precreatedCells: Option[L => HistogramCell] = None
+
     def observe(labels: L, value: V): Unit
 
     final def observe(value: V)(using labels: NoLabels =:= L): Unit = observe(labels(NoLabels), value)

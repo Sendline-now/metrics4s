@@ -5,6 +5,13 @@
 `0.2.0` was published on 2026-11-07 as a preview and went into the Sendline backend. `1.0.0` is what running it there
 asked for, and is the first release whose API is kept. The reasoning behind each module is in [DESIGN.md](DESIGN.md).
 
+## Next major release
+
+See [the migration guide](MIGRATION.md) for scoped registrations, active series limits, checked units, metric schema
+comparisons, exporter routes, two dashboard scopes and Prometheus alert rules. Test-only prototypes exercise an
+OpenTelemetry SDK reader and native histogram snapshots with exemplars. Production support needs a consumer that
+validates end-to-end export, retention and queries.
+
 ## 1.0.0: the first stable release
 
 | | State |
@@ -62,10 +69,7 @@ asked for, and is the first release whose API is kept. The reasoning behind each
 | --- | --- | --- |
 | **OpenTelemetry backend** | Nobody needs it yet. It also brings a naming question that only a real OTel pipeline can answer, because OTel adds suffixes of its own. The SPI is kept free of Prometheus so the backend can arrive without a break. | The Prometheus backend. |
 | **rapid runtime metrics** | rapid 2.10.0 has no hook to install a `TaskMonitor`. | JVM metrics; propose the hook upstream. |
-| **Dashboards for a Prometheus that is not on Kubernetes** | Every query filters by `namespace`, `service` and `pod`, and the variables read them from `up`. A scrape labelled by `job` and `instance` has none of the three. Every query takes the filter from one place, `Query.Filter`, so a second scope is an addition and not a break. | Add the three labels when relabelling. |
-| **Alert rules from definitions** | The same definitions could produce `PrometheusRule` YAML (error ratio, p99 over a threshold, CPU starvation). Stats have thresholds now; a rule also needs a duration and a severity. | Rules written by hand. |
 | **Exemplars** | A trace id on a bucket needs a tracing integration, which none of the runtimes share. | None. |
-| **A `/metrics` route for http4s and tapir** | The exporter's own server covers the services today. | `PrometheusScrape.text(registry)` in a route of your own. |
 | **Pushing dashboards to Grafana** | Importing by hand works, and an API client is a separate concern. | Dashboards → Import; the fixed `uid` overwrites. |
 | **Native histograms** | See DESIGN.md: our Prometheus and dashboards read classic buckets. | Classic histograms. |
 

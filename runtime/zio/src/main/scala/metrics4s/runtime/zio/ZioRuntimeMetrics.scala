@@ -51,7 +51,7 @@ object ZioRuntimeMetrics:
     yield ()
 
   private final case class State(executors: List[(ExecutorKind, Executor)], fibers: FiberCounters):
-    def executionMetrics: List[(ExecutorKind, ExecutionMetrics)] =
+    lazy val executionMetrics: List[(ExecutorKind, ExecutionMetrics)] =
       Unsafe.unsafe(unsafe ?=> executors.flatMap((kind, executor) => executor.metrics(using unsafe).map(kind -> _)))
 
   private val observations: List[Observation[State]] =

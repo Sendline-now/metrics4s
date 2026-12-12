@@ -20,6 +20,9 @@ final class Labels[L] private (val names: IArray[String], fields: IArray[LabelVa
 
   private val radixes: Array[Int] = Array.tabulate(domains.length)(field => domains(field).fold(0)(_.length))
 
+  private[metrics4s] def key(labels: L): String | Seq[String] =
+    if fields.length == 1 then fields(0).render(select(labels, 0)) else render(labels).toSeq
+
   def render(labels: L): IArray[String] =
     val out   = new Array[String](fields.length)
     var field = 0
@@ -28,7 +31,7 @@ final class Labels[L] private (val names: IArray[String], fields: IArray[LabelVa
       field += 1
     IArray.unsafeFromArray(out)
 
-  def index(labels: L): Int =
+  @publicInBinary private[metrics4s] def index(labels: L): Int =
     var acc   = 0
     var field = 0
     while field < radixes.length do
@@ -36,7 +39,7 @@ final class Labels[L] private (val names: IArray[String], fields: IArray[LabelVa
       field += 1
     acc
 
-  def renderAt(index: Int): IArray[String] =
+  @publicInBinary private[metrics4s] def renderAt(index: Int): IArray[String] =
     val out       = new Array[String](radixes.length)
     var remainder = index
     var field     = radixes.length - 1

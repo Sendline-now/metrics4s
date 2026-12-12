@@ -272,6 +272,12 @@ definition that really wants that many says `.withoutPreCreation`. Refusing, rat
 pre-creation, is deliberate: a cardinality blow-up shows up when the service starts, not as empty panels after a
 release.
 
+`MetricsConfig.seriesLimit` is the other limit, on the series a metric may have at all. Where it is the one in the way,
+registration fails with `MetricError.SeriesLimitTooLow`, so the advice in the message is always the limit to raise.
+Updates past it are dropped by default, and `metrics4s_dropped_updates_total{metric}` counts them: a loss that only code
+could see would not reach an alert. The counter is registered with the first dropped update, so a service that never
+reaches a limit exports nothing new.
+
 The limit first counted combinations and was 512. The Sendline backend passed it on the day its 87th endpoint was
 added: 88 routes × 6 status classes, 528 one-line series, and the backend did not start. A limit that a counter
 reaches at 88 routes while a histogram of the same routes spends three times as many series below it was measuring
@@ -460,13 +466,14 @@ for. `Measured` writes it once:
 
 ## A gauge forgets what is gone
 
-A labelled gauge keeps the last value of a series that is no longer updated: a provider that went away stays on the
-dashboard with its old number. `gauge.set(labels, value)` keeps per-series semantics. `gauge.replace(values)` is the
-full recalculation: every series missing from the map is reset to zero when the domain is enumerated (it was
-pre-created, so it stays) and removed when the domain is bounded.
+A labelled gauge retains its last value until the next update. A full `replace` resets omitted pre-created
+combinations to zero and removes omitted lazy keys, including enum labels with `PreCreation.Never`. A dynamic
+gauge keeps one index of active keys for both `set` and `replace`. Updating the index and replacing a snapshot
+share a monitor. Scrapes can interleave with updates.
 
-What is missing is read from the backend, through `Series.labelValues`, and not remembered by the gauge. A gauge that
-remembered only what its own `replace` had set, as it did until `1.0.0`, kept every series that a `set` had made.
+The active budget applies to recorded instruments independently of pre-creation. The default is 100,000
+series per metric. New dynamic keys are admitted under a lock. Existing counter and histogram keys use a
+concurrent lookup. Pre-created combinations keep the ordinal array. See [migration](MIGRATION.md) for details.
 
 ## The Prometheus backend
 
@@ -539,7 +546,8 @@ values), so `metrics4s-grafana` builds the JSON from them.
   - no `__inputs` or `__requires`, and a `datasource` variable;
   - `namespace`, `service` and `pod` from `up`, and every query filtered by all three;
   - `[$__rate_interval]`, never a fixed window, and `sum by (le)` in every quantile;
-  - the unit taken from the definition, and `"min": 0`;
+  - the unit taken from the definition, and `"min": 0` unless the values can go below zero, as those of a plain or
+    seconds gauge or of a custom panel can;
   - a fixed `uid`, unique ids, a 24-wide grid with nothing overlapping;
   - the group tag and links.
   A custom panel that breaks a rule makes `render` return a `GrafanaError`.
@@ -575,7 +583,7 @@ data through Grafana's Prometheus datasource, against a Prometheus 3.5 that scra
 
 ## Integrations
 
-All HTTP integrations share `metrics4s-http`, so one dashboard row fits whichever library a service uses:
+HTTP integrations share definitions. Select the dashboard row by the measurement boundary.
 
 | Metric | Labels |
 | --- | --- |
@@ -603,7 +611,7 @@ All HTTP integrations share `metrics4s-http`, so one dashboard row fits whicheve
   is `unmatched`. It is a `MetricsRequestInterceptor` of its own rather than a `Metric` for tapir's: tapir calls none
   of a metric's callbacks when a request is cancelled, so the interceptor wraps the handling in the server monad's
   `ensure` and lets go of the request there.
-* **sttp client 4** goes through its own `ListenerBackend`, for all six kinds of backend. sttp reports a cancellation
+* **sttp client 4** uses `http_client_response_handling_seconds` and `Rows.sttp` for all six backend types. The listener reports a cancellation
   to a listener as an `InterruptedException`, which is where a cancelled call is dropped.
 * **MongoDB** gets a `CommandListener` and a `ConnectionPoolListener` for the driver. They report:
   - command time and failures by `command` (an enum of the common ones, then `other`) and `collection` (from a

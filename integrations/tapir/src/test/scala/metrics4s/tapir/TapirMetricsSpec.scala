@@ -131,3 +131,15 @@ final class TapirMetricsSpec extends AsyncWordSpec, AsyncIOSpec, Matchers:
       ) shouldBe (Status.BadRequest, Some(1.0), Some(0.0), Some(0.0))
     }
   }
+
+  "the exporter" should {
+    "serve a fresh scrape through the interpreter" in {
+      val kit = MetricsTestkit()
+      val app = Http4sServerInterpreter[IO]().toRoutes(TapirExporter.endpoint[IO](kit.text)).orNotFound
+      for
+        counter <- kit.metrics[IO].register(metrics4s.Counter("calls", "Calls"))
+        _       <- counter.inc()
+        text    <- app.run(Request[IO](Method.GET, Uri.unsafeFromString("/metrics"))).flatMap(_.as[String])
+      yield text should include("calls_total 1")
+    }
+  }
