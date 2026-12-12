@@ -11,6 +11,7 @@ sealed abstract class Panel:
   def title: String
   def description: String
   def unit: String
+  private[grafana] def signed: Boolean
   private[grafana] def targets: Either[GrafanaError, List[Target]]
 
 private[grafana] final case class Selection(title: String, by: List[String], filters: List[String])
@@ -19,6 +20,7 @@ final class MetricPanel[L] private[grafana] (
     val title: String,
     val description: String,
     val unit: String,
+    private[grafana] val signed: Boolean,
     labels: Labels[L],
     grouping: List[String],
     filters: List[LabelMatch],
@@ -53,15 +55,16 @@ final class MetricPanel[L] private[grafana] (
       unit: String = this.unit,
       grouping: List[String] = this.grouping,
       filters: List[LabelMatch] = this.filters,
-  ): MetricPanel[L] = MetricPanel(title, description, unit, labels, grouping, filters, build)
+  ): MetricPanel[L] = MetricPanel(title, description, unit, signed, labels, grouping, filters, build)
 
 object MetricPanel:
-  private[grafana] def of[L](title: String, description: String, unit: String, labels: Labels[L])(
+  private[grafana] def of[L](title: String, description: String, unit: String, labels: Labels[L], signed: Boolean = false)(
       build: Selection => Either[GrafanaError, List[Target]]
   ): MetricPanel[L] =
-    MetricPanel(title, description, unit, labels, Nil, Nil, build)
+    MetricPanel(title, description, unit, signed, labels, Nil, Nil, build)
 
 final class CustomPanel private[grafana] (val title: String, val description: String, val unit: String, queries: List[Target]) extends Panel:
+  private[grafana] def signed: Boolean                             = true
   private[grafana] def targets: Either[GrafanaError, List[Target]] = Right(queries)
 
 object Panel:
@@ -120,7 +123,9 @@ object Panel:
   def gauge[V, L](gauge: GaugeDef[V, L], across: Pods = Pods.Each): MetricPanel[L] =
     val series = gauge.name.value
 
-    MetricPanel.of(gauge.help, s"`$series`: ${gauge.help}.", valueUnit(gauge.unit), gauge.labels) { selection =>
+    val signed = gauge.unit.forall(_ == MetricUnit.Seconds)
+
+    MetricPanel.of(gauge.help, s"`$series`: ${gauge.help}.", valueUnit(gauge.unit), gauge.labels, signed) { selection =>
       val labels      = across match
         case Pods.Each => "pod" :: selection.by
         case _         => selection.by
@@ -150,7 +155,8 @@ object Panel:
 
   def custom(title: String, unit: String, description: String)(targets: Target*): Panel = CustomPanel(title, description, unit, targets.toList)
 
-  private[grafana] def tagOf(quantile: Double): String = s"p${(BigDecimal(quantile.toString) * 100).bigDecimal.stripTrailingZeros.toPlainString}"
+  private[grafana] def tagOf(quantile: Double): String =
+    if !quantile.isFinite then "invalid" else s"p${(BigDecimal(quantile.toString) * 100).bigDecimal.stripTrailingZeros.toPlainString}"
 
   private[grafana] def rateUnit(unit: Option[MetricUnit]): String =
     unit match
@@ -257,8 +263,9 @@ object Stat:
   def gauge[V, L](gauge: GaugeDef[V, L], across: Pods = Pods.Sum): MetricStat[L] =
     val series      = gauge.name.value
     val aggregation = across match
-      case Pods.Max => "max"
-      case _        => "sum"
+      case Pods.Each => "sum by (pod) "
+      case Pods.Max  => "max"
+      case _         => "sum"
 
     MetricStat.of(gauge.help, s"`$series`: ${gauge.help}.", Panel.valueUnit(gauge.unit), gauge.labels) { selection =>
       Right(Target(s"$aggregation(${Query.selector(series, selection.filters*)})", Set(series)))

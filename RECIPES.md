@@ -15,17 +15,14 @@ the page keeps up with the library.
 
 ## Serving /metrics from the service's own routes
 
-The exporter listens on a port of its own, so `/metrics` never goes out through the public ingress. A service that
-already runs an internal http4s server, for health checks or administration, can serve the exposition there instead of
-opening one more port:
+Mount the exporter on an internal listener and restrict access to your collector. The handler evaluates a fresh scrape per request.
 
 ```scala
 def metricsRoutes(registry: PrometheusRegistry): HttpRoutes[IO] =
-  HttpRoutes.of[IO] { case GET -> Root / "metrics" =>
-    Ok(PrometheusScrape.text(registry))
-  }
+  Http4sExporter.routes[IO](PrometheusScrape.text(registry))
 ```
 
+Import `metrics4s.http4s.Http4sExporter`. For Tapir use `metrics4s.tapir.TapirExporter.endpoint[IO](PrometheusScrape.text(registry))`.
 The body is the text format in UTF-8, which every Prometheus version reads. `PrometheusMetrics.jvm(registry)` adds the
 JVM metrics to the same registry, so the route serves them too.
 
@@ -42,7 +39,7 @@ object Main extends ZIOAppDefault:
 
   def run =
     for
-      _                 <- PrometheusExporter.allocated[Task](9090, registry).toScoped
+      _                 <- PrometheusExporter.allocated[Task]("127.0.0.1", 9090, registry).toScoped
       _                 <- PrometheusMetrics.jvm[Task](registry)
       _                 <- ZioRuntimeMetrics.scoped
       (processed, _, _) <- Metrics[Task].registerAll((ProcessorMetrics.processed, ProcessorMetrics.processTime, ProcessorMetrics.cacheSize))

@@ -31,12 +31,13 @@ object Json:
       case Obj(Nil)    => out ++= "{}"
       case Obj(fields) =>
         out ++= "{\n"
-        fields.zipWithIndex.foreach { case ((key, value), index) =>
+        val last = fields.size - 1
+        fields.iterator.zipWithIndex.foreach { case ((key, value), index) =>
           pad(out, indent + 1)
           quote(key, out)
           out ++= ": "
           write(value, out, indent + 1)
-          if index < fields.size - 1 then out += ','
+          if index < last then out += ','
           out += '\n'
         }
         pad(out, indent)
@@ -44,10 +45,11 @@ object Json:
       case Arr(Nil)    => out ++= "[]"
       case Arr(items)  =>
         out ++= "[\n"
-        items.zipWithIndex.foreach { (value, index) =>
+        val last = items.size - 1
+        items.iterator.zipWithIndex.foreach { (value, index) =>
           pad(out, indent + 1)
           write(value, out, indent + 1)
-          if index < items.size - 1 then out += ','
+          if index < last then out += ','
           out += '\n'
         }
         pad(out, indent)

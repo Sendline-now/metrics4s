@@ -37,7 +37,7 @@ object Main extends IOApp.Simple:
 
     val processor =
       for
-        _                                   <- PrometheusExporter.allocated[IO](9090, registry).toResource
+        _                                   <- PrometheusExporter.allocated[IO]("127.0.0.1", 9090, registry).toResource
         _                                   <- Resource.eval(PrometheusMetrics.jvm[IO](registry))
         _                                   <- CatsRuntimeMetrics.resource[IO]()
         (processed, processTime, cacheSize) <- Resource.eval(
@@ -46,4 +46,4 @@ object Main extends IOApp.Simple:
         _                                   <- Resource.eval(cacheSize.set(0))
       yield Processor(processed, processTime)
 
-    processor.use(_.handle("first item"))
+    processor.use(_.handle("first item") >> IO.never)

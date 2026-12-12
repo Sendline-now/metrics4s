@@ -21,12 +21,13 @@ object Dependencies {
 
     val testcontainers = "2.0.5"
     val ujson          = "4.4.3"
+    val fs2            = "3.16.0"
 
     val http4s  = "0.23.39"
-    val tapir   = "1.14.2"
-    val sttp    = "4.1.4"
-    val mongo   = "5.15.0"
-    val mongo4s = "6.2.0"
+    val tapir   = "1.14.3"
+    val sttp    = "4.1.6"
+    val mongo   = "5.17.0"
+    val mongo4s = "6.3.0"
   }
 
   object Http4s {
@@ -91,12 +92,16 @@ object Dependencies {
   }
 
   object IntegrationTesting {
-    val testcontainers      = "org.testcontainers" % "testcontainers"         % Versions.testcontainers % Test
-    val testcontainersMongo = "org.testcontainers" % "testcontainers-mongodb" % Versions.testcontainers % Test
-    val ujson               = "com.lihaoyi"       %% "ujson"                  % Versions.ujson          % Test
-    val mongo4s             = "now.sendline"      %% "mongo4s-cats"           % Versions.mongo4s        % Test
+    val testcontainers      = "org.testcontainers" % "testcontainers"                 % Versions.testcontainers % Test
+    val testcontainersMongo = "org.testcontainers" % "testcontainers-mongodb"         % Versions.testcontainers % Test
+    val ujson               = "com.lihaoyi"       %% "ujson"                          % Versions.ujson          % Test
+    val mongo4s             = "now.sendline"      %% "mongo4s-cats"                   % Versions.mongo4s        % Test
+    val mongoDriver         = "org.mongodb"        % "mongodb-driver-reactivestreams" % Versions.mongo          % Test
+    val fs2Io               = "co.fs2"            %% "fs2-io"                         % Versions.fs2            % Test
 
-    val all: Seq[ModuleID] = Seq(testcontainers, testcontainersMongo, ujson, mongo4s)
+    val otelTesting        = "io.opentelemetry"               % "opentelemetry-sdk-testing" % "1.69.0"      % Test
+    val sttpFs2            = "com.softwaremill.sttp.client4" %% "fs2"                       % Versions.sttp % Test
+    val all: Seq[ModuleID] = Seq(otelTesting, sttpFs2, testcontainers, testcontainersMongo, ujson, mongo4s, mongoDriver, fs2Io)
   }
 
   object Testing {

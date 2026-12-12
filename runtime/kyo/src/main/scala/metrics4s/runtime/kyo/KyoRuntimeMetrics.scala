@@ -86,31 +86,32 @@ object KyoRuntimeMetrics:
     allocated(scheduler).toScope
 
   def allocated(scheduler: Scheduler)(using metrics: Metrics[KIO]): Allocated[KIO, Unit] =
-    metrics.observeAll(scheduler.status())(observations*)
+    metrics.observeAll(Sample(scheduler.status()))(observations*)
 
-  private def workersOf(status: Status): Seq[WorkerStatus] = status.workers.filter(_ != null).toSeq
+  private final class Sample(val status: Status):
+    val workers: Seq[WorkerStatus] = status.workers.iterator.filter(_ != null).toVector
 
-  private val observations: List[Observation[Status]] =
+  private val observations: List[Observation[Sample]] =
     List(
-      gauge(Definitions.workers)(_.currentWorkers.toDouble),
-      gauge(Definitions.workersAllocated)(_.allocatedWorkers.toDouble),
-      gauge(Definitions.workersBlocked)(workersOf(_).count(_.isBlocked).toDouble),
-      gauge(Definitions.workersStalled)(workersOf(_).count(_.isStalled).toDouble),
-      gauge(Definitions.load)(_.loadAvg),
+      gauge(Definitions.workers)(_.status.currentWorkers.toDouble),
+      gauge(Definitions.workersAllocated)(_.status.allocatedWorkers.toDouble),
+      gauge(Definitions.workersBlocked)(_.workers.count(_.isBlocked).toDouble),
+      gauge(Definitions.workersStalled)(_.workers.count(_.isStalled).toDouble),
+      gauge(Definitions.load)(_.status.loadAvg),
       Observation(Definitions.threads) { (status, out) =>
-        if status.totalThreads >= 0
+        if status.status.totalThreads >= 0
         then
-          out.report(ThreadState.Active, status.activeThreads.toDouble)
-          out.report(ThreadState.Total, status.totalThreads.toDouble)
+          out.report(ThreadState.Active, status.status.activeThreads.toDouble)
+          out.report(ThreadState.Total, status.status.totalThreads.toDouble)
       },
-      gauge(Definitions.admissionPercent)(_.admission.admissionPercent.toDouble),
+      gauge(Definitions.admissionPercent)(_.status.admission.admissionPercent.toDouble),
       Observation(Definitions.admissionTasks) { (status, out) =>
-        out.report(Decision.Allowed, status.admission.allowed)
-        out.report(Decision.Rejected, status.admission.rejected)
+        out.report(Decision.Allowed, status.status.admission.allowed)
+        out.report(Decision.Rejected, status.status.admission.rejected)
       },
       Observation(Definitions.probeDelay) { (status, out) =>
-        val admission   = status.admission.regulator.measurementsAvg * 1e6
-        val concurrency = status.concurrency.regulator.measurementsAvg
+        val admission   = status.status.admission.regulator.measurementsAvg * 1e6
+        val concurrency = status.status.concurrency.regulator.measurementsAvg
         if !admission.isNaN then out.report(Regulator.Admission, FiniteDuration(admission.toLong, NANOSECONDS))
         if !concurrency.isNaN then out.report(Regulator.Concurrency, FiniteDuration(concurrency.toLong, NANOSECONDS))
       },
@@ -123,8 +124,8 @@ object KyoRuntimeMetrics:
       worker(Definitions.workerMounts)(_.mounts),
     )
 
-  private def gauge(definition: GaugeDef[Double, NoLabels])(value: Status => Double): Observation[Status] =
+  private def gauge(definition: GaugeDef[Double, NoLabels])(value: Sample => Double): Observation[Sample] =
     Observation(definition)((status, out) => out.report(value(status)))
 
-  private def worker[V](definition: ObservableDef[V, Worker])(value: WorkerStatus => V): Observation[Status] =
-    Observation(definition)((status, out) => workersOf(status).foreach(worker => out.report(Worker(worker.id), value(worker))))
+  private def worker[V](definition: ObservableDef[V, Worker])(value: WorkerStatus => V): Observation[Sample] =
+    Observation(definition)((status, out) => status.workers.foreach(worker => out.report(Worker(worker.id), value(worker))))

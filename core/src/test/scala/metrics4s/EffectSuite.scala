@@ -40,6 +40,24 @@ abstract class EffectSuite[F[*]](runtime: String)(using F: Effect[F], dispatch: 
   private def tracked(events: ConcurrentLinkedQueue[String], name: String): Allocated[F, String] =
     Allocated.make(F.map(record(events, s"acquire $name"))(_ => name))(acquired => record(events, s"release $acquired"))
 
+  s"timedBy on $runtime" should {
+    "preserve the business exception across classification, recording and self-suppression" in {
+      val backend   = FakeBackend()
+      val time      = unsafeRun(Metrics.of[F](backend).register(Histogram.seconds("work_seconds", "Work", Buckets.Normal)))
+      val business  = Boom("business")
+      val recording = Boom("recording")
+      val classify  = Boom("classify")
+      def failed    = F.raiseError[Int](business)
+
+      run(time.timedBy(failed)(_ => throw classify)) shouldBe Left(business)
+      run(time.timedBy(failed)(_ => throw business)) shouldBe Left(business)
+      backend.observationFailure = Some(recording)
+      run(time.timedBy(failed)(_ => NoLabels)) shouldBe Left(business)
+      run(time.timedBy(F.pure(1))(_ => NoLabels)) shouldBe Left(recording)
+      business.getSuppressed.toList shouldBe List(classify, recording)
+    }
+  }
+
   s"Effect[$runtime]" should {
     "suspend side effects until the effect is run, and run them again on every run" in {
       val calls     = AtomicInteger(0)

@@ -27,7 +27,7 @@ final class Recording(
     inFlight.inc(Outcome.Ok); inFlight.dec(Outcome.Ok)
     inFlight.track(Outcome.Ok)(fa)  // one more while fa runs, one less once it ends, fails or is cancelled
     lastRun.timed(fa)               // a gauge of seconds keeps how long the last run took
-    gauge.replace(Map(Outcome.Ok -> 3)) // the rest goes to 0, or is removed when the label is bounded
+    gauge.replace(Map(Outcome.Ok -> 3)) // zero omitted pre-created keys and remove omitted lazy keys
     histogram.observe(Outcome.Ok, 250.millis)
     histogram.timed(Outcome.Ok)(fa) // a success and a failure are recorded, a cancellation is not
     histogram.timedBy(fa)(result => if result.isRight then Outcome.Ok else Outcome.Error)

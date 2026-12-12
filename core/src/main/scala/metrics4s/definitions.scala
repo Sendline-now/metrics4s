@@ -62,8 +62,8 @@ object CounterDef:
   @publicInBinary private[metrics4s] def seconds(name: MetricName, help: String): CounterDef[FiniteDuration, NoLabels] =
     CounterDef(name, help, Some(MetricUnit.Seconds), Labels.none, PreCreation.Always, Recorded.seconds)
 
-  @publicInBinary private[metrics4s] def bytes(name: MetricName, help: String): CounterDef[Long, NoLabels] =
-    CounterDef(name, help, Some(MetricUnit.Bytes), Labels.none, PreCreation.Always, Recorded.long)
+  @publicInBinary private[metrics4s] def bytes(name: MetricName, help: String): CounterDef[ByteCount, NoLabels] =
+    CounterDef(name, help, Some(MetricUnit.Bytes), Labels.none, PreCreation.Always, Recorded[ByteCount](_.value.toDouble))
 
 final class GaugeDef[V, L] private (
     val name: MetricName,
@@ -91,8 +91,8 @@ object GaugeDef:
   @publicInBinary private[metrics4s] def bytes(name: MetricName, help: String): GaugeDef[Long, NoLabels] =
     GaugeDef(name, help, Some(MetricUnit.Bytes), Labels.none, PreCreation.Always, Recorded.long)
 
-  @publicInBinary private[metrics4s] def ratio(name: MetricName, help: String): GaugeDef[Double, NoLabels] =
-    GaugeDef(name, help, Some(MetricUnit.Ratio), Labels.none, PreCreation.Always, Recorded.double)
+  @publicInBinary private[metrics4s] def ratio(name: MetricName, help: String): GaugeDef[Ratio, NoLabels] =
+    GaugeDef(name, help, Some(MetricUnit.Ratio), Labels.none, PreCreation.Always, Recorded[Ratio](_.value))
 
 final class HistogramDef[V, L] private (
     val name: MetricName,
@@ -141,7 +141,7 @@ object Counter:
   inline def seconds(inline name: String, inline help: String): CounterDef[FiniteDuration, NoLabels] =
     CounterDef.seconds(Checked.counterSeconds(name), Checked.help(help))
 
-  inline def bytes(inline name: String, inline help: String): CounterDef[Long, NoLabels] =
+  inline def bytes(inline name: String, inline help: String): CounterDef[ByteCount, NoLabels] =
     CounterDef.bytes(Checked.counterBytes(name), Checked.help(help))
 
 object Gauge:
@@ -154,7 +154,7 @@ object Gauge:
   inline def bytes(inline name: String, inline help: String): GaugeDef[Long, NoLabels] =
     GaugeDef.bytes(Checked.gaugeBytes(name), Checked.help(help))
 
-  inline def ratio(inline name: String, inline help: String): GaugeDef[Double, NoLabels] =
+  inline def ratio(inline name: String, inline help: String): GaugeDef[Ratio, NoLabels] =
     GaugeDef.ratio(Checked.gaugeRatio(name), Checked.help(help))
 
 object Histogram:

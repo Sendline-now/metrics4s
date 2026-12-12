@@ -25,7 +25,7 @@ final class PrometheusBackend(val registry: PrometheusRegistry) extends MetricsB
         .labelNames(definition.labelNames.toSeq*)
         .register(registry)
 
-      PrometheusBackend.series[CounterCell, CounterDataPoint](registry, definition, counter, counter.labelValues(_*), counter.remove(_*)) { point =>
+      PrometheusBackend.series[CounterCell, CounterDataPoint](registry, counter, counter.labelValues(_*), counter.remove(_*)) { point =>
         new CounterCell:
           def add(amount: Double): Unit = point.inc(amount)
       }
@@ -41,7 +41,7 @@ final class PrometheusBackend(val registry: PrometheusRegistry) extends MetricsB
         .labelNames(definition.labelNames.toSeq*)
         .register(registry)
 
-      PrometheusBackend.series[GaugeCell, GaugeDataPoint](registry, definition, gauge, gauge.labelValues(_*), gauge.remove(_*)) { point =>
+      PrometheusBackend.series[GaugeCell, GaugeDataPoint](registry, gauge, gauge.labelValues(_*), gauge.remove(_*)) { point =>
         new GaugeCell:
           def set(value: Double): Unit = point.set(value)
           def add(delta: Double): Unit = point.inc(delta)
@@ -60,7 +60,7 @@ final class PrometheusBackend(val registry: PrometheusRegistry) extends MetricsB
         .classicUpperBounds(definition.buckets.bounds.toSeq*)
         .register(registry)
 
-      PrometheusBackend.series[HistogramCell, DistributionDataPoint](registry, definition, histogram, histogram.labelValues(_*), histogram.remove(_*)) { point =>
+      PrometheusBackend.series[HistogramCell, DistributionDataPoint](registry, histogram, histogram.labelValues(_*), histogram.remove(_*)) { point =>
         new HistogramCell:
           def observe(value: Double): Unit = point.observe(value)
       }
@@ -91,23 +91,34 @@ final class PrometheusBackend(val registry: PrometheusRegistry) extends MetricsB
           () => registry.unregister(collector)
         }
 
+  override def droppedUpdates(definition: MetricDef): CounterCell =
+    val point = PrometheusBackend.droppedUpdates(registry).labelValues(definition.name.value)
+    amount => point.inc(amount)
+
 object PrometheusBackend:
   val CallbackErrors: String = "metrics4s_callback_errors"
 
-  private val callbackErrorCounters = WeakHashMap[PrometheusRegistry, PrometheusCounter]()
+  val DroppedUpdates: String = "metrics4s_dropped_updates"
+
+  private val diagnostics = WeakHashMap[PrometheusRegistry, Map[String, PrometheusCounter]]()
 
   private def callbackErrors(registry: PrometheusRegistry): PrometheusCounter =
-    callbackErrorCounters.synchronized {
-      Option(callbackErrorCounters.get(registry)).getOrElse {
-        val counter = PrometheusCounter
-          .builder()
-          .name(CallbackErrors)
-          .help("Scrapes in which a callback metric could not be read, by the first metric of the callback")
-          .labelNames("metric")
-          .register(registry)
-        callbackErrorCounters.put(registry, counter): Unit
+    diagnostic(registry, CallbackErrors, "Scrapes in which a callback metric could not be read, by the first metric of the callback")
+
+  private def droppedUpdates(registry: PrometheusRegistry): PrometheusCounter =
+    diagnostic(registry, DroppedUpdates, "Updates dropped because the metric had reached its series limit, by the metric")
+
+  private def diagnostic(registry: PrometheusRegistry, name: String, help: String): PrometheusCounter =
+    diagnostics.synchronized {
+      val known = diagnostics.getOrDefault(registry, Map.empty)
+
+      try
+        val counter = PrometheusCounter.builder().name(name).help(help).labelNames("metric").register(registry)
+        diagnostics.put(registry, known.updated(name, counter)): Unit
         counter
-      }
+      catch
+        case duplicate: IllegalArgumentException if Option(duplicate.getMessage).exists(_.contains("duplicate metric name")) =>
+          known.getOrElse(name, throw duplicate)
     }
 
   private[prometheus] def unitOf(unit: Option[MetricUnit]): PrometheusUnit | Null =
@@ -127,16 +138,11 @@ object PrometheusBackend:
       case NonFatal(error)                                                                                         =>
         Left(MetricError.BackendFailure(definition.name, error))
 
-  private def series[C, D](registry: PrometheusRegistry, definition: MetricDef, collector: Collector, point: Array[String] => D, drop: Array[String] => Unit)(
-      wrap: D => C
-  ): Series[C] =
+  private def series[C, D](registry: PrometheusRegistry, collector: Collector, point: Array[String] => D, drop: Array[String] => Unit)(wrap: D => C): Series[C] =
     new Series[C]:
       def cell(labelValues: IArray[String]): C      = wrap(point(labelValues.asInstanceOf[Array[String]]))
       def remove(labelValues: IArray[String]): Unit = drop(labelValues.asInstanceOf[Array[String]])
       def unregister(): Unit                        = registry.unregister(collector)
-
-      def labelValues: Iterable[IArray[String]] =
-        collector.collect().getDataPoints.asScala.map(point => definition.labelNames.map(point.getLabels.get)).toList
 
   private final class ObservedCollector(definitions: IArray[ObservableDef[?, ?]], reader: ObservedValues => Unit, failures: CounterDataPoint) extends MultiCollector:
 

@@ -74,7 +74,10 @@ final class MongoMetrics private (val collections: List[Collection]):
   def collection(name: Option[String]): Collection = name.fold(Collection.Other)(known.getOrDefault(_, Collection.Other))
 
   def register[F[*]](using metrics: Metrics[F], F: Effect[F]): F[MongoListeners] =
-    F.map(metrics.registerAll((commands, failures, connections, checkOut, checkOutFailures))) { (commands, failures, connections, checkOut, checkOutFailures) =>
+    F.map(allocated[F].allocate)(_._1)
+
+  def allocated[F[*]](using metrics: Metrics[F], F: Effect[F]): Allocated[F, MongoListeners] =
+    metrics.allocatedAll((commands, failures, connections, checkOut, checkOutFailures)).map { (commands, failures, connections, checkOut, checkOutFailures) =>
       MongoListeners(this, commands.unsafe, failures.unsafe, connections.unsafe, checkOut.unsafe, checkOutFailures.unsafe)
     }
 

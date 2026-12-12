@@ -5,13 +5,18 @@ import sttp.client4.listener.{ListenerBackend, RequestListener}
 import sttp.model.ResponseMetadata
 import sttp.shared.Identity
 
-import metrics4s.{Effect, Metrics}
+import metrics4s.{Effect, MetricDef, Metrics}
 import metrics4s.http.*
 
 object SttpMetrics:
   type Classify = GenericRequest[?, ?] => Option[String]
 
-  def register[F[*]](operations: Seq[String])(using Metrics[F], Effect[F]): F[HttpClientRecorder] = HttpClientMetrics(operations).register[F]
+  val definitions: List[MetricDef] = List(HttpClientMetrics.requests, HttpClientMetrics.handledDuration, HttpClientMetrics.inFlight)
+
+  def register[F[*]](operations: Seq[String])(using Metrics[F], Effect[F]): F[HttpClientRecorder] = HttpClientMetrics.handled(operations).register[F]
+
+  def allocated[F[*]](operations: Seq[String])(using Metrics[F], Effect[F]): metrics4s.Allocated[F, HttpClientRecorder] =
+    HttpClientMetrics.handled(operations).allocated[F]
 
   def wrap(backend: SyncBackend, recorder: HttpClientRecorder)(classify: Classify): SyncBackend =
     ListenerBackend(backend, listener(recorder, classify))
@@ -34,6 +39,7 @@ object SttpMetrics:
   private final case class Started(at: Long, operation: Operation)
 
   private def listener(recorder: HttpClientRecorder, classify: Classify): RequestListener[Identity, Started] =
+    require(recorder.metrics.duration.name == HttpClientMetrics.handledDuration.name, "Use SttpMetrics.register or SttpMetrics.allocated for response handling")
     new RequestListener[Identity, Started]:
       def before(request: GenericRequest[?, ?]): Started =
         val operation = recorder.metrics.operation(classify(request))

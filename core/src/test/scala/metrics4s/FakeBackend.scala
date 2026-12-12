@@ -10,6 +10,11 @@ final class FakeBackend extends MetricsBackend:
   private val observations = TrieMap.empty[(String, List[String]), Vector[Double]]
   private val collectors   = TrieMap.empty[Registration, (IArray[ObservableDef[?, ?]], ObservedValues => Unit)]
 
+  var released: List[String]      = Nil
+  var failRelease: Option[String] = None
+
+  var observationFailure: Option[Throwable] = None
+
   val cellRequests: AtomicInteger = AtomicInteger(0)
 
   def isRegistered(name: String): Boolean = registered.contains(name)
@@ -51,7 +56,14 @@ final class FakeBackend extends MetricsBackend:
       seriesOf(definition) { key =>
         observations.putIfAbsent(key, Vector.empty): Unit
         key
-      }(key => new HistogramCell { def observe(value: Double): Unit = observations.updateWith(key)(current => Some(current.getOrElse(Vector.empty) :+ value)): Unit })
+      }(key =>
+        new HistogramCell {
+          def observe(value: Double): Unit = {
+            observationFailure.foreach(error => throw error)
+            observations.updateWith(key)(current => Some(current.getOrElse(Vector.empty) :+ value)): Unit
+          }
+        }
+      )
     }
 
   def observe(definitions: IArray[ObservableDef[?, ?]], collect: ObservedValues => Unit): Either[MetricError, Registration] =
@@ -87,10 +99,9 @@ final class FakeBackend extends MetricsBackend:
         values.remove((definition.name.value, labelValues.toList)): Unit
         observations.remove((definition.name.value, labelValues.toList)): Unit
 
-      def labelValues: Iterable[IArray[String]] =
-        (values.keys ++ observations.keys).collect { case (metric, labels) if metric == definition.name.value => IArray.from(labels) }.toList
-
       def unregister(): Unit =
+        released = definition.name.value :: released
         registered.remove(definition.name.value): Unit
+        if failRelease.contains(definition.name.value) then throw IllegalStateException("release")
         values.filterInPlace((key, _) => key._1 != definition.name.value): Unit
         observations.filterInPlace((key, _) => key._1 != definition.name.value): Unit

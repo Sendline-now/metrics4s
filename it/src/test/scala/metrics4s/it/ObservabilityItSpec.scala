@@ -224,3 +224,72 @@ final class ObservabilityItSpec extends AnyWordSpec, Matchers, BeforeAndAfterAll
       share shouldBe Some(0.0)
     }
   }
+
+  "portable dashboards and alerts" should {
+    "import a job dashboard and query it through Grafana" in {
+      val board       = Dashboard("portable", "Portable", "line", ServiceFilter.regex("processor"))(
+        Stats(Stat.gauge(ProcessorMetrics.cacheSize, Pods.Each))
+      ).withScope(DashboardScope.JobInstance)
+      val json        = ujson.read(board.render.fold(error => fail(error.message), identity))
+      val (status, _) = Http.post(s"${grafana.url}/api/dashboards/db", ujson.Obj("dashboard" -> json, "overwrite" -> true).render(), grafana = true)
+      status shouldBe 200
+      val expr        = json("panels")(0)("targets")(0)("expr").str.replace("$job", "processor").replace("$instance", ".*")
+      Eventually(30.seconds) {
+        throughGrafana(expr).headOption.map(_("metric")("instance").str)
+      }.nonEmpty shouldBe true
+    }
+
+    "validate generated rules and suppress alerts on absent or idle input" in {
+      val errors                                     = AlertRule.shareAbove("HighErrors", ProcessorMetrics.processed, Ratio(0.05))(_.outcome === Outcome.Error).toOption.get
+      val latency                                    = AlertRule.quantileAbove("HighLatency", ProcessorMetrics.processTime, 0.99, 1.second).toOption.get
+      val rules                                      = AlertRule.render("processor", List(errors, latency, AlertRule.gaugeAbove("HighCache", ProcessorMetrics.cacheSize, 50)), 1.minute)
+      def transfer(path: String, data: String): Unit =
+        prometheus.copyFileToContainer(org.testcontainers.images.builder.Transferable.of(data), path)
+      val pods                                       = Dashboard("signed", "Signed", "line", ServiceFilter.regex("processor"))(
+        Stats(Stat.gauge(ProcessorMetrics.cacheSize, Pods.Each))
+      )
+      val query                                      = ujson
+        .read(pods.render.toOption.get)("panels")(0)("targets")(0)("expr")
+        .str
+        .replace("$namespace", "it")
+        .replace("$service", "processor")
+        .replace("$pod", ".*")
+
+      transfer("/tmp/metrics-rules.yml", rules)
+      transfer(
+        "/tmp/metrics-suite.yml",
+        s"""rule_files: [/tmp/metrics-rules.yml]
+          |evaluation_interval: 1m
+          |tests:
+          |  - interval: 1m
+          |    input_series:
+          |      - series: 'processor_items_total{job="idle",outcome="error"}'
+          |        values: '0+0x10'
+          |      - series: 'processor_items_total{job="busy",outcome="error"}'
+          |        values: '0+2x10'
+          |      - series: 'processor_cache_entries{namespace="it",service="processor",pod="one"}'
+          |        values: '-4'
+          |      - series: 'processor_cache_entries{namespace="it",service="processor",pod="two"}'
+          |        values: '7'
+          |    promql_expr_test:
+          |      - expr: '$query'
+          |        eval_time: 0m
+          |        exp_samples:
+          |          - labels: '{pod="one"}'
+          |            value: -4
+          |          - labels: '{pod="two"}'
+          |            value: 7
+          |    alert_rule_test:
+          |      - eval_time: 10m
+          |        alertname: HighErrors
+          |        exp_alerts:
+          |          - exp_labels: {job: busy, severity: warning}
+          |      - eval_time: 10m
+          |        alertname: HighLatency
+          |        exp_alerts: []
+          |""".stripMargin
+      )
+      val result = prometheus.execInContainer("/bin/promtool", "test", "rules", "/tmp/metrics-suite.yml")
+      withClue(result.getStdout + result.getStderr)(result.getExitCode shouldBe 0)
+    }
+  }

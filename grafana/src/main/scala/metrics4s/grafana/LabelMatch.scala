@@ -57,11 +57,13 @@ object LabelMatch:
       else char.toString
     }
 
-  private def quoted(value: String): String =
+  private[grafana] def quoted(value: String): String =
     val escaped = value.flatMap {
       case '\\'  => "\\\\"
       case '"'   => "\\\""
       case '\n'  => "\\n"
+      case '\r'  => "\\r"
+      case '\t'  => "\\t"
       case other => other.toString
     }
     s"\"$escaped\""
