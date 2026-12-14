@@ -547,7 +547,7 @@ values), so `metrics4s-grafana` builds the JSON from them.
   - `namespace`, `service` and `pod` from `up`, and every query filtered by all three;
   - `[$__rate_interval]`, never a fixed window, and `sum by (le)` in every quantile;
   - the unit taken from the definition, and `"min": 0` unless the values can go below zero, as those of a plain or
-    seconds gauge or of a custom panel can;
+    seconds gauge or of a custom panel can. Whoever knows that they cannot says so with `.fromZero`;
   - a fixed `uid`, unique ids, a 24-wide grid with nothing overlapping;
   - the group tag and links.
   A custom panel that breaks a rule makes `render` return a `GrafanaError`.

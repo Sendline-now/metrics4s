@@ -11,6 +11,7 @@ sealed abstract class Panel:
   def title: String
   def description: String
   def unit: String
+  def fromZero: Panel
   private[grafana] def signed: Boolean
   private[grafana] def targets: Either[GrafanaError, List[Target]]
 
@@ -40,6 +41,8 @@ final class MetricPanel[L] private[grafana] (
 
   def withUnit(next: String): MetricPanel[L] = changed(unit = next)
 
+  def fromZero: MetricPanel[L] = changed(signed = false)
+
   @publicInBinary private[grafana] def filtered(condition: LabelMatch): MetricPanel[L] = changed(filters = filters :+ condition)
 
   private[grafana] def targets: Either[GrafanaError, List[Target]] =
@@ -53,6 +56,7 @@ final class MetricPanel[L] private[grafana] (
       title: String = this.title,
       description: String = this.description,
       unit: String = this.unit,
+      signed: Boolean = this.signed,
       grouping: List[String] = this.grouping,
       filters: List[LabelMatch] = this.filters,
   ): MetricPanel[L] = MetricPanel(title, description, unit, signed, labels, grouping, filters, build)
@@ -63,8 +67,15 @@ object MetricPanel:
   ): MetricPanel[L] =
     MetricPanel(title, description, unit, signed, labels, Nil, Nil, build)
 
-final class CustomPanel private[grafana] (val title: String, val description: String, val unit: String, queries: List[Target]) extends Panel:
-  private[grafana] def signed: Boolean                             = true
+final class CustomPanel private[grafana] (
+    val title: String,
+    val description: String,
+    val unit: String,
+    private[grafana] val signed: Boolean,
+    queries: List[Target],
+) extends Panel:
+  def fromZero: CustomPanel = CustomPanel(title, description, unit, signed = false, queries)
+
   private[grafana] def targets: Either[GrafanaError, List[Target]] = Right(queries)
 
 object Panel:
@@ -153,7 +164,8 @@ object Panel:
       }
     }
 
-  def custom(title: String, unit: String, description: String)(targets: Target*): Panel = CustomPanel(title, description, unit, targets.toList)
+  def custom(title: String, unit: String, description: String)(targets: Target*): Panel =
+    CustomPanel(title, description, unit, signed = true, targets.toList)
 
   private[grafana] def tagOf(quantile: Double): String =
     if !quantile.isFinite then "invalid" else s"p${(BigDecimal(quantile.toString) * 100).bigDecimal.stripTrailingZeros.toPlainString}"

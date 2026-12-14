@@ -74,10 +74,10 @@ Runs on JDK 17 or newer. `metrics4s-rapid` needs 21 and `metrics4s-kyo` needs 25
 
 ```scala
 libraryDependencies ++= Seq(
-  "now.sendline" %% "metrics4s-cats"       % "2.0.0", // core + cats-effect, with its runtime metrics
-  "now.sendline" %% "metrics4s-prometheus" % "2.0.0", // the backend, the exporter and JVM metrics
-  "now.sendline" %% "metrics4s-grafana"    % "2.0.0", // dashboards and README tables from the definitions
-  "now.sendline" %% "metrics4s-testkit"    % "2.0.0" % Test,
+  "now.sendline" %% "metrics4s-cats"       % "2.1.0", // core + cats-effect, with its runtime metrics
+  "now.sendline" %% "metrics4s-prometheus" % "2.1.0", // the backend, the exporter and JVM metrics
+  "now.sendline" %% "metrics4s-grafana"    % "2.1.0", // dashboards and README tables from the definitions
+  "now.sendline" %% "metrics4s-testkit"    % "2.1.0" % Test,
 )
 ```
 
@@ -389,7 +389,8 @@ dashboard.writeTo(Paths.get("metrics"))
   - `namespace`, `service` and `pod` variables read from `up`, and every query filtered by all three;
   - `$__rate_interval` everywhere, and `sum by (le)` in every quantile;
   - the unit taken from the definition, and an axis from zero unless the values can go below it: a plain or seconds
-    gauge and a custom panel scale to their values;
+    gauge and a custom panel scale to their values, and `.fromZero` starts the axis of one that is never negative at
+    zero;
   - a fixed `uid`, unique ids, and a 24-wide grid with nothing overlapping;
   - the group tag and links.
   A custom query that breaks one of these rules fails `render`.

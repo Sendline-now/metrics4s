@@ -22,6 +22,7 @@ ordered label names and domains, and the finite classic bucket bounds. Help text
    can be public to anyone with scrape access. Redact sensitive input before recording.
 5. Regenerate dashboards kept in the repository. A panel of a plain or seconds gauge and a custom panel no longer
    start at zero, because their values can be negative. All other panels and the shared rows still do.
+   Since `2.1.0`, `.fromZero` brings the zero back where the values are never negative.
 6. HTTP metrics whose routes or operations exceed the startup allowance used to fail registration. They now register
    and create each series on first use, so their panels have no zeros until then.
 
