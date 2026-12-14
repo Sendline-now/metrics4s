@@ -5,6 +5,15 @@
 Notable changes per release. Breaking changes and how to migrate are in [COMPATIBILITY.md](COMPATIBILITY.md); what is
 not covered yet is in [ROADMAP.md](ROADMAP.md).
 
+## 2.1.0
+
+A minor release. Binary compatible with every release since `1.0.0`, which MiMa checks.
+
+### Added
+
+- `.fromZero` on a panel starts its axis at zero. A panel of a plain or seconds gauge and a custom panel scale to their
+  values since `2.0.0`, which makes a small move of a latency or a share look like a spike.
+
 ## 2.0.0
 
 ### Added

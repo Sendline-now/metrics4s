@@ -47,7 +47,7 @@ final class ValidationSpec extends AnyWordSpec, Matchers:
       text should include("""| `kind`: `a\|b`, `a\d`, `` x`y `` | one\|two<br>`three` |""")
     }
 
-    "start the axis at zero unless the values can go below it" in {
+    "start the axis at zero unless the values can go below it, or when the panel says they cannot" in {
       def floor(row: Row): Boolean =
         Dashboard("axis", "Axis", "demo", ServiceFilter.regex("demo"))(row).render.fold(error => fail(error.message), _.contains("\"min\": 0"))
 
@@ -56,8 +56,11 @@ final class ValidationSpec extends AnyWordSpec, Matchers:
       (
         List(Panel.rate(Definitions.processed), Panel.latency(Definitions.processTime), Panel.gauge(Definitions.usage)).map(panel => floor(Row("Own")(panel))),
         List(Panel.gauge(Definitions.cacheSize), raw).map(panel => floor(Row("Own")(panel))),
+        List(Panel.gauge(Definitions.cacheSize).fromZero, Panel.gauge(Definitions.cacheSize).fromZero.titled("Cache"), raw.fromZero).map(panel =>
+          floor(Row("Own")(panel))
+        ),
         floor(Rows.jvm),
-      ) shouldBe (List(true, true, true), List(false, false), true)
+      ) shouldBe (List(true, true, true), List(false, false), List(true, true, true), true)
     }
 
     "write a dashboard that everybody the directory lets in can read, and leave nothing else behind" in {
