@@ -2,9 +2,9 @@
 
 [← back to the README](README.md)
 
-Why `metrics4s` is shaped the way it is. The README says what the API does. This page says what was chosen, what was
-rejected and what each choice costs. Several decisions look arbitrary until you know the failure they answer, so the
-failures are here too. What was decided and when is in [Decisions](#decisions).
+Why `metrics4s` is shaped the way it is. The [guides](docs/README.md) say what the API does. This page
+says what was chosen, what was rejected and what each choice costs. Several decisions look arbitrary until you know the
+failure they answer, so the failures are here too. What was decided and when is in [Decisions](#decisions).
 
 * [Why another metrics library](#why-another-metrics-library)
 * [Principles](#principles)
@@ -567,8 +567,8 @@ values), so `metrics4s-grafana` builds the JSON from them.
 * **`dashboard.missingSeries(definitions)`** is the drift check without a registry: the series the dashboard's own
   panels and stats read, minus the ones the definitions serve. The shared rows are left out of it, since the library
   checks them against the runtime metrics and the integrations' definitions.
-* **The shared rows ship with the library:** cats-effect, ZIO, Kyo, the JVM, HTTP server, HTTP client and MongoDB. The
-  cats-effect and JVM rows query exactly what the hand-written merger and descriptions dashboards query, and a spec
+* **The shared rows ship with the library:** cats-effect, ZIO, Kyo, the JVM, HTTP server, HTTP client, sttp and
+  MongoDB. The cats-effect and JVM rows query exactly what the hand-written merger and descriptions dashboards query, and a spec
   pins this. The legacy `or jvm_memory_bytes_used` fallbacks for pre-commons-4 releases are left out.
 * **The JSON writer is our own.** The module only writes JSON. A writer for a tree of objects, arrays, strings and
   numbers is small enough to own, and owning it keeps the module free of a dependency its users would then have to
@@ -578,8 +578,8 @@ values), so `metrics4s-grafana` builds the JSON from them.
 * **`MetricsDoc.markdown(definitions*)`** writes the `Metric | Type | Labels | What` table that each `metrics/README.md`
   kept by hand, with the label values listed.
 
-The integration tests import a generated dashboard into Grafana 12. Every query of every panel then has to return
-data through Grafana's Prometheus datasource, against a Prometheus 3.5 that scrapes a running service.
+The integration tests import a generated dashboard into Grafana 13. Every query of every panel then has to return
+data through Grafana's Prometheus datasource, against a Prometheus 3.17 that scrapes a running service.
 
 ## Integrations
 
@@ -649,8 +649,8 @@ inline constructor that reaches them made the compiler synthesise an unstable ac
 `mongo4s` caught an `ArrowAssoc` deprecation that broke its users. It holds:
 
 - the Docker integration tests (Prometheus, Grafana, MongoDB through Testcontainers);
-- an example for every Scala block of the README, which `DocsItSpec` matches against the README, so a block cannot
-  drift from what compiles.
+- an example for every Scala block of the README, the guides and the recipes, which `DocsItSpec` matches against the
+  documents, so a block cannot drift from what compiles.
 
 Two things to know when working on it:
 

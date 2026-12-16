@@ -5,6 +5,21 @@
 Thanks for taking the time to contribute. This page covers what you need to build the project, run its tests, where
 common kinds of changes go, and how a release is cut.
 
+## Documentation
+
+| Where | What goes there |
+| --- | --- |
+| [README.md](README.md) | the landing page: what the library is, the quick start, a short tour, the modules and links. Keep it short |
+| [docs/](docs/README.md) | one guide per topic, with an index in `docs/README.md`. Every behaviour, limit and default a user can meet is documented here |
+| [RECIPES.md](RECIPES.md) | complete solutions to what wiring a service asks for |
+| [DESIGN.md](DESIGN.md), [COMPATIBILITY.md](COMPATIBILITY.md), [MIGRATION.md](MIGRATION.md), [BENCHMARKS.md](BENCHMARKS.md), [ROADMAP.md](ROADMAP.md), [CHANGELOG.md](CHANGELOG.md) | the reasons behind the API, the policy, how to upgrade, the measurements, the gaps and the history |
+
+A new feature gets its text in the guide for its topic, and is mentioned in the README only if a first-time reader needs
+it. A guide starts with a working example, then lists the details, and links back to the README at the top.
+
+Every Scala block in these documents is copied from an example that compiles, and every link between them is checked.
+[Tests](#tests) says how.
+
 ## Building
 
 **JDK 25 is required**, and the build checks it when it loads: on an older JDK it stops with a message naming the
@@ -57,7 +72,7 @@ builds and tests exactly the same; the build only adds the credentials when the 
 | `grafana` | dashboards and README tables generated from the definitions |
 | `integrations/http` | the HTTP server and client metrics shared by `integrations/http4s`, `integrations/tapir` and `integrations/sttp` |
 | `integrations/mongo` | command and pool listeners for the MongoDB driver |
-| `it` | Prometheus, Grafana and MongoDB in Docker via [Testcontainers](https://testcontainers.com/), and the README's examples, compiled |
+| `it` | Prometheus, Grafana and MongoDB in Docker via [Testcontainers](https://testcontainers.com/), and the examples of the README and the guides, compiled |
 | `benchmarks` | JMH benchmarks of the hot path against the raw Prometheus client |
 
 ## Adding a runtime
@@ -97,11 +112,11 @@ through the instruments' `unsafe` side, so they need no effect. Add a dashboard 
   dashboard into Grafana and runs every panel's queries through Grafana's datasource proxy. On Windows the forks point
   Testcontainers at `tcp://localhost:2375`, so enable Docker Desktop's "Expose daemon on tcp://localhost:2375 without
   TLS", or set `DOCKER_HOST` yourself.
-- Every Scala block in [README.md](README.md) and [RECIPES.md](RECIPES.md) is copied from an example under
-  `it/src/test/scala/metrics4s/it/docs`, which the `it` module compiles with the same warnings as the library.
-  `DocsItSpec` fails on a block that matches no example, whitespace aside, and on a dependency line whose version is
-  not the one `build.sbt` publishes. `RecipesItSpec` runs the recipes that do something. Change the example and the
-  block together.
+- Every Scala block in [README.md](README.md), [docs/](docs/README.md) and [RECIPES.md](RECIPES.md) is copied from an
+  example under `it/src/test/scala/metrics4s/it/docs`, which the `it` module compiles with the same warnings as the
+  library. `DocsItSpec` fails on a block that matches no example, whitespace aside, on a dependency line whose version
+  is not the one `build.sbt` publishes, and on a link to a file or a heading that does not exist. `GuidesItSpec` and
+  `RecipesItSpec` run the examples that do something. Change the example and the block together.
 - There is no documentation site in this repository. [oss.sendline.now/metrics4s](https://oss.sendline.now/metrics4s/)
   is built in its own repository from [README.md](README.md) and the files it links, so link between them with
   relative paths.
@@ -113,7 +128,7 @@ Formatting is enforced by [scalafmt](https://scalameta.org/scalafmt/) (`.scalafm
 `sbt scalafmtAll` before opening a PR.
 
 The code carries no comments and no scaladoc. Make it type-safe and obvious instead; where the logic is subtle enough
-to need explaining, the explanation belongs in [README.md](README.md), [DESIGN.md](DESIGN.md) or
+to need explaining, the explanation belongs in [docs/](docs/README.md), [DESIGN.md](DESIGN.md) or
 [COMPATIBILITY.md](COMPATIBILITY.md), not in a comment nobody reading the docs will find.
 
 The build turns on more warnings than the compiler does by default: `-Wunused:all`, `-Wvalue-discard`,

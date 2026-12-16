@@ -53,8 +53,8 @@ validates end-to-end export, retention and queries.
 * A generated dashboard imports into Grafana and every panel's queries return data from Prometheus. **Done**, against
   Grafana 12 and Prometheus 3.5 in Docker.
 * `BENCHMARKS.md` has the hot-path numbers against the raw client. **Done.**
-* Every Scala block of the README and the recipes compiles, and the recipes run. **Done**, checked by `DocsItSpec`
-  and `RecipesItSpec`.
+* Every Scala block of the README, the [guides](docs/README.md) and the recipes compiles, and the examples that do
+  something run. **Done**, checked by `DocsItSpec`, `GuidesItSpec` and `RecipesItSpec`.
 * README, DESIGN, CHANGELOG, COMPATIBILITY, CONTRIBUTING and SECURITY in the `mongo4s` format. **Done.**
 * The descriptions and merger dashboards are regenerated from definitions and diffed panel by panel against the
   hand-written ones. **Partly done.** The shared cats-effect and JVM rows are diffed and pinned by a spec. The services'

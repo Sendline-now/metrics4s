@@ -1,5 +1,7 @@
 # Moving from 1.x to 2.0.0
 
+[← back to the README](README.md)
+
 Recompile all modules together. Keep the old metric definitions
 available during review and compare `MetricSchema.of(oldDefinitions*).diff(MetricSchema.of(newDefinitions*))`.
 An addition has no `before`, a removal has no `after`, and a rename appears as both. The entries retain kind, unit,
@@ -85,19 +87,7 @@ Dashboard UIDs accept 1–40 ASCII letters, digits, dashes or underscores. Writi
 `AlertRule` returns `GrafanaError.UnreachableThreshold` for a rule that could never fire: a share of 100% or more, or a
 latency at or above the highest bucket, which is the most a quantile can report.
 
-The following example uses the processor definitions from the integration suite.
-
-```scala
-import scala.concurrent.duration.given
-import metrics4s.Ratio
-import metrics4s.grafana.*
-import metrics4s.it.{Outcome, ProcessorMetrics}
-
-val rules = for
-  errors <- AlertRule.shareAbove("HighErrors", ProcessorMetrics.processed, Ratio(0.05))(_.outcome === Outcome.Error)
-  latency <- AlertRule.quantileAbove("SlowJobs", ProcessorMetrics.processTime, 0.99, 1.second)
-yield AlertRule.render("processor", List(errors, latency), 1.minute, "warning")
-```
+The [alerts guide](docs/alerts.md) has an example.
 
 Save the resulting JSON as a Prometheus rule file. Prometheus accepts it as YAML. Validate with
 `promtool check rules rules.yml`. Share and latency rules use a five-minute rate window, group by job and require
