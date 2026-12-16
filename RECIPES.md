@@ -2,9 +2,9 @@
 
 [← back to the README](README.md)
 
-Answers to what wiring a service asks for once the [quick start](README.md#quick-start) runs. Every Scala block on this
-page is copied from an example the integration tests compile, and `RecipesItSpec` runs the ones that do something, so
-the page keeps up with the library.
+Answers to what wiring a service asks for once the [quick start](README.md#quick-start) runs. The
+[guides](docs/README.md) explain each feature in full. Every Scala block on this page is copied from an example the
+integration tests compile, and `RecipesItSpec` runs the ones that do something, so the page keeps up with the library.
 
 * [Serving /metrics from the service's own routes](#serving-metrics-from-the-services-own-routes)
 * [A ZIO service](#a-zio-service)
@@ -48,7 +48,7 @@ object Main extends ZIOAppDefault:
 ```
 
 The imports are `metrics4s.runtime.zio.ZioInstances.given` and `metrics4s.runtime.zio.syntax.given`. Kyo and rapid
-follow the same shape with their own `toScope` and `use`, see [Runtimes](README.md#runtimes).
+follow the same shape with their own `toScope` and `use`, see [Runtimes](docs/runtimes.md).
 
 ## Labels known only at startup
 
