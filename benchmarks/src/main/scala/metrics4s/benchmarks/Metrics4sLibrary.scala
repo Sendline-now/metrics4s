@@ -1,5 +1,6 @@
 package metrics4s.benchmarks
 
+import cats.effect.SyncIO
 import io.prometheus.metrics.model.registry.PrometheusRegistry
 
 import metrics4s.*
@@ -7,6 +8,7 @@ import metrics4s.http.{HttpServerMetrics, StatusClass}
 import metrics4s.prometheus.{PrometheusMetrics, PrometheusScrape}
 
 import metrics4s.benchmarks.Direct.given
+import metrics4s.runtime.cats.CatsInstances.given
 
 final class Metrics4sRecording extends Recording:
   private val registry = PrometheusRegistry()
@@ -16,7 +18,7 @@ final class Metrics4sRecording extends Recording:
   private val requests = metrics.register(Counter("requests", "Requests handled").labelled[RequestLabels]).unsafe
   private val duration = metrics.register(Histogram.seconds("request_duration_seconds", "Time to handle a request", Buckets.Normal).labelled[RequestLabels]).unsafe
   private val depth    = metrics.register(Gauge("queue_depth", "Jobs waiting in the queue")).unsafe
-  private val http     = HttpServerMetrics(Fixture.routes).register[Direct](using metrics)
+  private val http     = HttpServerMetrics(Fixture.routes).register[SyncIO](using PrometheusMetrics[SyncIO](registry)).unsafeRunSync()
 
   private val method   = Method.Get
   private val outcome  = Outcome.Success
