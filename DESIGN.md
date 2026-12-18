@@ -300,10 +300,9 @@ array indexed by the combination's position in the product (mixed radix over the
 then an array read and an `inc`, with no allocation for a single enum. A bounded label renders its value and does the
 client's lookup.
 
-[BENCHMARKS.md](BENCHMARKS.md) has the numbers. An enumerated label is faster than the raw client, whether it is an
-enum, a case class of enums or a named tuple; a bounded label and a label listed at startup pay for a lookup. The
-bounded path first measured about half of what it does now. Passing the label array to the client without a copy
-fixed most of that.
+[BENCHMARKS.md](BENCHMARKS.md) has the numbers, next to the Prometheus client, Micrometer and OpenTelemetry. An
+enumerated label is an array read whether it is an enum, a case class of enums or a named tuple; a bounded label and a
+label listed at startup pay for a lookup.
 
 Every instrument has `unsafe`, the same operations returning `Unit`, for code outside `F`: a driver listener, an HTTP
 client interceptor, a Java callback. The integrations use it.

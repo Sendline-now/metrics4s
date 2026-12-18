@@ -2,91 +2,245 @@
 
 [← back to the README](README.md)
 
-## Published 1.x baseline
+What `metrics4s` costs on the hot path of a service next to the Prometheus Java client, Micrometer and OpenTelemetry, what
+a scrape costs, which way of declaring labels is the fastest, and what each runtime adds. Every number here is the time
+or the memory of **one operation, so lower is better**.
 
-What one update costs on the hot path, against the same update on the raw Prometheus client 1.10. The benchmarks are in
-[`benchmarks/`](benchmarks/src/main/scala/metrics4s/benchmarks/HotPathBenchmark.scala) and use the `unsafe` side of
-the instruments, so the numbers are the library's own cost and not the cost of an effect system.
+<!-- after the run: put the four times of each panel in the alt text, as "Counting a request with two labels takes metrics4s N ns, the Prometheus client N ns, Micrometer N ns and OpenTelemetry N ns. Recording one HTTP request takes ..." -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="benchmarks/charts/record-dark.svg">
+  <img src="benchmarks/charts/record-light.svg" width="480" alt="The time of one update with metrics4s, the Prometheus client, Micrometer and OpenTelemetry">
+</picture>
 
+<!-- after the run: three or four bold headline bullets with the numbers that matter. Candidates:
+* the time to count a request with two labels with metrics4s, and with each of the other three;
+* the memory of that update: say which libraries allocate nothing and which allocate on every call;
+* the time to record one whole HTTP request, and how many of those fit in a millisecond;
+* what a scrape of 1,000 series costs, and that metrics4s and the Prometheus client measure the same code there;
+* where metrics4s is slower than another library, if it is anywhere. -->
+
+On this page:
+
+* [metrics4s next to the Prometheus client, Micrometer and OpenTelemetry](#metrics4s-next-to-the-prometheus-client-micrometer-and-opentelemetry)
+* [Labels](#labels)
+* [Choosing a runtime](#choosing-a-runtime)
+* [Getting the most out of metrics4s](#getting-the-most-out-of-metrics4s)
+* [How it was measured](#how-it-was-measured)
+
+## metrics4s next to the Prometheus client, Micrometer and OpenTelemetry
+
+There is no server here. The work is what a service does on every request, and what Prometheus asks of it on every
+scrape. Each library records the same metrics, with the same names, label names, label values and buckets:
+
+* `jobs`, a counter without labels;
+* `requests`, a counter with the labels `method` and `outcome`;
+* `request_duration_seconds`, a histogram with the same two labels and twelve buckets from 5 ms to 30 s
+  (`Buckets.Normal`);
+* `queue_depth`, a gauge without labels;
+* one HTTP request, as a server integration records it: the in-flight gauge up and down, the request counted by route
+  and status class, and its time observed by route. The service has 100 routes.
+
+Each library is set up the way its documentation recommends:
+
+* **`metrics4s`** registers the definitions with `PrometheusMetrics` and updates the `unsafe` side of each instrument,
+  which is what every `F` wraps. The labels are enum cases in a named tuple. The HTTP request goes through the
+  recorder of `HttpServerMetrics`, which every HTTP integration uses. What a runtime adds is in
+  [Choosing a runtime](#choosing-a-runtime).
+* **The Prometheus Java client** 1.10.0, the library `metrics4s` writes to, calls `labelValues(...)` on every update.
+  Its histograms are classic histograms with the same bounds.
+* **Micrometer** 1.18.1 with its Prometheus registry. Tags are given on every update through the `MeterProvider` of
+  `Counter.builder(...).withRegistry(registry)`. The histogram is a `Timer` whose service level objectives are the same
+  bounds. The gauge reads an `AtomicLong` that the code sets, because that is how a Micrometer gauge works.
+* **OpenTelemetry** SDK 1.69.1 with its Prometheus exporter 1.69.1-alpha. Attributes are built with `Attributes.of` on
+  every update. Histograms take the bounds as explicit bucket boundaries, the gauge is a synchronous `DoubleGauge`,
+  and the in-flight count is an `UpDownCounter`.
+
+To keep the comparison fair:
+
+* **Every library gets its labels on the call**, as strings or, for `metrics4s`, as enum cases. None keeps a series in a
+  field, except Micrometer's gauge. [Labels](#labels) shows what keeping a series in a field saves.
+* **Exemplars are off everywhere.** There are no traces to link to. The Prometheus client runs with
+  `io.prometheus.metrics.exemplars_enabled=false`, OpenTelemetry with `ExemplarFilter.alwaysOff()`, and Micrometer has
+  none by default. Otherwise the Prometheus client, and so `metrics4s`, would look up the current OpenTelemetry span on
+  every update, because the OpenTelemetry API is on the classpath of this benchmark.
+* **Each benchmark first checks every library.** It records every operation once, scrapes the library's own registry
+  and fails if a series is missing, has other labels or has no value.
+
+### One thread
+
+Time:
+
+<!-- report:record-time -->
+<!-- /report -->
+
+Memory allocated in the JVM:
+
+<!-- report:record-memory -->
+<!-- /report -->
+
+### Eight threads on the same series
+
+Eight threads update the same series at once, as on the busiest endpoint of a service. The time is that of one update
+on one thread.
+
+Time:
+
+<!-- report:contention-time -->
+<!-- /report -->
+
+Memory allocated in the JVM:
+
+<!-- report:contention-memory -->
+<!-- /report -->
+
+### Scraping
+
+A scrape writes every series in the Prometheus text format. Two registries: 1,000 counter series (200 routes and five
+status classes) and 200 histograms (200 routes, twelve buckets each, 15 lines per histogram). "Text" is the size of
+what Prometheus receives.
+
+<!-- report:scrape -->
+<!-- /report -->
+
+* **`metrics4s` keeps its series in the Prometheus client's registry**, so a scrape is the client's own work. Its row and
+  the Prometheus client's row measure the same code; read a difference between them as noise.
+* **All four write the text with the Prometheus client's writer.** The difference is in how each one first collects its
+  values into snapshots.
+* **The text is not the same size.** OpenTelemetry adds `otel_scope_name` and the other scope labels to every series,
+  and a `target_info` series. Micrometer adds a `_max` gauge to every timer.
+
+### What to take from it
+
+* **An update of an enum label is an array read.** For a label whose values are all known, `metrics4s` creates every
+  series once, at registration, into an array indexed by the combination of the label values. The Prometheus client
+  builds a varargs array and looks the series up in a concurrent map on every call. Micrometer and OpenTelemetry look
+  their tags and attributes up in a map too.
+  <!-- after the run: say how much faster or slower counting with two labels is than with each of the three, in ns -->
+* **A whole HTTP request is two hash lookups and four updates.** The recorder finds the route by its template, then the
+  series it prepared for that route.
+  <!-- after the run: compare the HTTP request row with the three others -->
+* <!-- after the run: say how the eight-thread times compare with one thread, and which library slows down the most -->
+* <!-- after the run: say honestly where metrics4s loses or does not differ, with the numbers -->
+
+## Labels
+
+How the labels are declared decides what an update costs. The same counter, updated from one thread:
+
+<!-- report:labels -->
+<!-- /report -->
+
+* **One label from an enum** and **two labels from enums** are an index into the array of pre-created series. Derive
+  `LabelValue` for the enum, or list its cases with `LabelValue.enumerated`. See [Labels](docs/labels.md).
+* **A named tuple and a case class** are two ways to write the same labels.
+  <!-- after the run: say whether they cost the same -->
+* **Pre-creation turned off** keeps the same enums but finds the series in a map keyed by the rendered values. It is
+  what `PreCreation.Never` gives, and `PreCreation.WithinLimit` once the domain is larger than `preCreateLimit`.
+* **A label listed at startup**, such as tenants read from the configuration, has no ordinal. `metrics4s` finds its
+  position in a hash map, then reads the array.
+* **A bounded label** renders its value to a string and looks the series up by it, as the Prometheus client does.
+* **The last row is a floor, not an option.** It is a series of the Prometheus client kept in a field and incremented,
+  with no label handling at all.
+
+A gauge with a bounded label and 1,000 series, updated all at once:
+
+<!-- report:snapshot -->
+<!-- /report -->
+
+`replace` also removes the series that are no longer in the map, which a loop of `set` does not.
+<!-- after the run: say which of the two is faster and by how much -->
+
+## Choosing a runtime
+
+The API is the same on all four, so this is a choice between effect systems, not between features. Each runtime runs
+1,000 calls chained with `flatMap` in one run, and the time and the memory are those of one call:
+
+* **The effect alone** is `F.delay(1)`. It is what the runtime costs without any metrics.
+* **Count with two labels** is `counter.inc((method = ..., outcome = ...))`.
+* **Time the effect into a histogram** is `histogram.timed(labels)(F.delay(1))`: two reads of the clock and one
+  observation around the effect.
+
+The difference between a row and the first row is what `metrics4s` adds on that runtime.
+
+Time:
+
+<!-- report:runtimes-time -->
+<!-- /report -->
+
+Memory allocated in the JVM:
+
+<!-- report:runtimes-memory -->
+<!-- /report -->
+
+<!-- after the run: say which runtime adds the least to the effect alone, and whether the difference matters next to the effect itself -->
+
+### metrics4s and ZIO's own metrics
+
+ZIO has metrics in its core. Here `Metric.counter("requests").tagged(...)` counts with the same two labels, given on
+every call, and `Metric.timer` with the same bounds times the effect through `trackDuration`:
+
+<!-- report:zio-metrics -->
+<!-- /report -->
+
+ZIO's metrics reach Prometheus through `zio-metrics-connectors`, which publishes them on an interval. Their scrape is
+not compared here.
+
+### timed and timing by hand
+
+On cats-effect, the alternative to `timed` is to write it out with the Prometheus client:
+`IO.delay(1).timed.flatMap((elapsed, value) => IO.delay(histogram.labelValues(...).observe(...)).as(value))`, and
+`IO.delay(counter.labelValues(...).inc())` to count:
+
+<!-- report:cats-by-hand -->
+<!-- /report -->
+
+`timed` also records an effect that fails, and leaves out one that is canceled.
+<!-- after the run: say what that costs next to the hand-written version -->
+
+These are calls one at a time, on one fiber. They say nothing about how a runtime schedules thousands of fibers.
+
+## Getting the most out of metrics4s
+
+* **Give a label a closed set of values.** Derive `LabelValue` for an enum, or list the values at startup with
+  `LabelValue.enumerated`. Every series is then created at registration, and an update looks nothing up.
+* **Leave pre-creation on.** It is on by default for domains of up to 10,000 series (`MetricsConfig.preCreateLimit`).
+  `PreCreation.WithinLimit` keeps it for as long as the domain fits.
+* **Use a bounded label only for values you cannot list.** It costs what the Prometheus client costs, plus rendering
+  the value.
+* **Use the HTTP recorders** of `metrics4s-http4s`, `metrics4s-tapir` and `metrics4s-sttp` rather than four updates by
+  hand. When the routes fit within the pre-creation limit, they prepare the series of every route at registration.
+* **Use `replace` for a gauge whose series come and go**, such as a size per tenant read on a schedule.
+
+## How it was measured
+
+Measured with [JMH](https://github.com/openjdk/jmh) on <!-- after the run: the date -->. The code is in
+[benchmarks](benchmarks/src/main/scala/metrics4s/benchmarks): `RecordBenchmark` and `ScrapeBenchmark` for the
+libraries, `LabelsBenchmark` for the labels and `RuntimeBenchmark` for the runtimes.
+
+* Each number is the mean of 3 JVMs with 5 iterations each, after a warmup, in JMH's average time mode. The memory
+  comes from its `gc` profiler.
+* <!-- after the run: give the largest JMH 99.9% error as a share of the score for each suite, and say to read smaller differences as none -->
+* One thread, except in the eight-thread table. The JVM has a 1 GB heap and G1, and sees 16 processors.
+* The memory is what one operation allocates in the JVM (`gc.alloc.rate.norm`).
+* The JVM runs in a container without a network, on CPUs of its own.
+
+| | |
+| --- | --- |
+| Machine | <!-- after the run: the CPU, the memory and the OS, from cpus.txt and engine.txt --> |
+| JVM | <!-- after the run: from java.txt -->, G1, a 1 GB heap |
+| Libraries | `metrics4s` 2.1.0, Prometheus Java client 1.10.0, Micrometer 1.18.1, OpenTelemetry SDK 1.69.1 and its Prometheus exporter 1.69.1-alpha |
+| Runtimes | cats-effect 3.7.1, ZIO 2.1.27, rapid 2.10.0, Kyo 1.0.0-RC7 |
+
+### Reproducing the run
+
+It needs Linux, JDK 25, sbt, Docker and Python 3. The [runner](benchmarks/run-linux.sh) builds the classpath with sbt
+and runs JMH in an `ubuntu:24.04` container.
+
+```bash
+SMOKE=1 bash benchmarks/run-linux.sh                           # a few minutes: checks the setup
+bash benchmarks/run-linux.sh                                   # everything, about 45 minutes
+SUITES="Record Scrape" bash benchmarks/run-linux.sh            # only these suites
+python3 benchmarks/report.py target/jmh-<date> --write BENCHMARKS.md --write README.md
 ```
-sbt "benchmarks/Jmh/run -i 5 -wi 3 -w 2s -r 3s -f 1 -t 1 .*HotPathBenchmark.*"
-```
 
-Intel Core i7-13700KF, 16 cores, Windows 11, OpenJDK 25.0.1, one thread, throughput in operations per microsecond
-(higher is better). The machine was doing other work at the time, which is where the two wide intervals come from:
-
-| Update | Raw client | metrics4s |
-| --- | ---: | ---: |
-| Counter, one label from an enum | 111.9 ± 2.4 (`labelValues("ok").inc()`) | **125.4 ± 6.3** (`inc(Outcome.Ok)`) |
-| Counter, two labels from enums, in a case class | 97.4 ± 2.4 (`labelValues("ok", "kafka").inc()`) | **127.0 ± 1.0** (`inc(ByOutcome(Ok, Kafka))`) |
-| Counter, the same two labels in a named tuple built on the call | — | **125.0 ± 1.1** (`inc((outcome = Ok, source = Kafka))`) |
-| Counter, the same named tuple kept in a `val` | — | 123.1 ± 15.0 |
-| Gauge, one label from an enum | 114.8 ± 1.6 (`labelValues("ok").set(3)`) | **175.3 ± 2.0** (`set(Outcome.Ok, 3)`) |
-| Histogram, no labels | 53.5 ± 1.3 (`observe(0.12)`) | 53.9 ± 0.6 (`observe(120.millis)`) |
-| Histogram, one label from an enum | 38.3 ± 22.9 (`labelValues("ok").observe(0.12)`) | **50.0 ± 1.0** (`observe(Outcome.Ok, 120.millis)`) |
-| Counter, one label listed at startup, 100 values | — | 67.1 ± 2.8 (`inc((tenant = tenant))`) |
-| Counter, one bounded label | — | 64.0 ± 6.3 (`inc(Provider("cns"))`) |
-| A whole HTTP request: in flight, the counter by route and status, the time by route, 100 routes | **12.5 ± 0.1** | 9.9 ± 0.1 (`recorder.start()`, `finish`) |
-| An effect timed into a histogram | — | 16.2 ± 0.3 (`timed(fa)`) |
-
-**Why the enumerated case is faster than the raw client.** For a label whose values are all known, every data point
-is resolved once at registration into an array, and an update is an array read at the combination's index. The raw
-client builds a varargs array and looks the series up in a concurrent map on every call.
-
-**A named tuple costs what a case class costs.** `(outcome = Ok, source = Kafka)` written at the call measures the
-same as a value kept in a field: the JIT does not let the tuple out of the call.
-
-**Why a label listed at startup is slower than an enum.** Routes, tenants or collections read from the configuration
-have no ordinal, so finding one is a hash lookup: about 15 ns an update against 8 ns for an enum. Until `1.0.0` it
-was a lookup in an immutable map with a closure built on every call, and measured 48.5 ± 5.2. A list that is an
-enum's own cases in their order, as in `LabelValue.enumerated(Level.values)(_.value)`, is indexed by the ordinal and
-costs what a derived enum costs.
-
-**Why a bounded label is slower.** A bounded value has no index, so an update renders it to its string and then does
-the same lookup as the raw client. The raw benchmark passes a string literal and does not render anything, so the gap
-is the cost of rendering through `LabelValue` and of the label array. The first version of this path, before the
-label array went to the client without a copy, measured about half of this.
-
-**What a whole request costs.** The HTTP integrations do four updates for a request: the in-flight gauge up and down,
-the counter by route and status, the histogram by route. With 100 routes that is 101 ns on this machine, against 80 ns
-for the same four updates written against the raw client with the labels as string literals. The 21 ns are three
-hash lookups, the route by its string and then its index in each of the two metrics. Until `1.0.0` the same request
-measured 7.7 ± 1.6, about 130 ns. A request that is answered in a millisecond spends a ten-thousandth of it here.
-
-**What `timed` costs.** 62 ns for an effect that does nothing, on an effect type that is a plain function. The
-observation is 19 ns of it and the rest is mostly the two reads of the clock. A real runtime adds what its own
-finalizer costs.
-
-These numbers say the typed API costs nothing on the hot path for enumerated labels, and a hash lookup for a label
-known only at startup; they are not a promise about any other machine.
-
-## Next release
-
-A single dynamic label now uses the rendered string as its lookup key. In a single-threaded JDK 25 run with
-three one-second warmups and four one-second measurements, a repeated update using an existing string
-measured about 71 operations per microsecond. Normalized allocation dropped from 24 bytes in the intermediate
-array-key implementation to below 0.01 byte per operation. A renderer that constructs a string still pays for it.
-
-When both HTTP families are pre-created, a recorder binds each route or operation to its histogram and status
-counters at registration. This trades a table of references for fewer lookups per request. A lazy family keeps the
-ordinary instrument path so that binding cannot consume the active budget ahead of traffic.
-
-## Development workloads
-
-Run `benchmarks/Jmh/run -prof gc .*JsonBenchmark.* .*SnapshotBenchmark.*` and repeat
-`benchmarks/Jmh/run -prof gc -t 1 .*EffectBenchmark.*` with `-t 8`. Snapshot uses one writer and one reader.
-The cats-effect cases include the cost of `unsafeRunSync` and use a reused exception on the failure path.
-
-Short development run on JDK 25, Windows, one fork, one 500 ms warmup and two 500 ms samples. Treat these as
-smoke checks. The older hot-path measurements above use different warmup and measurement settings.
-
-| Scenario | Size or threads | Operations per second |
-| --- | --- | --- |
-| JSON array | 100 / 1,000 / 10,000 | 212,001 / 20,221 / 1,682 |
-| Dynamic gauge replacement alongside scrape | 1,000 / 10,000 | 3,727 / 214 replacements |
-| Scrape alongside replacement | 1,000 / 10,000 | 3,045 / 190 scrapes |
-| cats-effect timed success | 1 / 8 | 41,218 / 501,221 |
-| cats-effect timed failure | 1 / 8 | 38,816 / 488,347 |
-
-`preparedHttpRequest` reuses a resolved route. Compare it with `httpRequest` in the same process configuration
-before changing a classifier. The short run showed only a small difference.
+The [report](benchmarks/report.py) fills the tables of this page and of the README, and draws the chart. By default the
+JVM takes CPUs 0–15; on a smaller machine set `JVM_CPUS`.

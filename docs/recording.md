@@ -70,8 +70,8 @@ counter.unregister
 `inc` exists on counters of `Long`. `inc`, `dec` and `track` exist on gauges of `Double`, and `timed` on gauges and
 histograms of seconds.
 
-For an enumerated label an update is an array read, faster than the same call on the raw client. See
-[BENCHMARKS.md](../BENCHMARKS.md).
+For an enumerated label an update is an array read, with no lookup. What it costs next to the Prometheus client,
+Micrometer and OpenTelemetry is in [BENCHMARKS.md](../BENCHMARKS.md).
 
 ## Timing an effect
 
