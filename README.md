@@ -248,6 +248,12 @@ The time of one update from one thread, and of one scrape, next to the Prometheu
 OpenTelemetry. Lower is better:
 
 <!-- report:readme -->
+| Operation | **metrics4s** | Prometheus client | Micrometer | OpenTelemetry |
+| --- | ---: | ---: | ---: | ---: |
+| Count with two labels | 10.2 ns | 7.78 ns | 21.2 ns | 14.0 ns |
+| Observe a histogram | 25.2 ns | 20.2 ns | 65.1 ns | 20.8 ns |
+| Record one HTTP request | 73.9 ns | 69.1 ns | 119 ns | 83.8 ns |
+| Scrape 1,000 counters | 436 µs | 439 µs | 366 µs | 706 µs |
 <!-- /report -->
 
 A label whose values are all known is resolved once, at registration, so an update is an array read. Eight threads on
