@@ -59,9 +59,8 @@ private[metrics4s] final class GaugeImpl[F[*], V, L](val definition: GaugeDef[V,
 
   def timed[A](labels: L)(fa: => F[A])(using seconds: FiniteDuration =:= V): F[A] =
     F.flatMap(F.monotonic) { start =>
-      F.guaranteeCase(F.suspend(fa)) {
-        case ExitCase.Canceled => F.unit
-        case _                 => F.flatMap(F.monotonic)(end => set(labels, seconds(end - start)))
+      F.flatMap(F.attempt(F.suspend(fa))) { result =>
+        Effect.recordResult(result)(F.flatMap(F.monotonic)(end => set(labels, seconds(end - start))))
       }
     }
 
@@ -92,9 +91,8 @@ private[metrics4s] final class HistogramImpl[F[*], V, L](val definition: Histogr
 
   def timed[A](labels: L)(fa: => F[A])(using seconds: FiniteDuration =:= V): F[A] =
     F.flatMap(F.monotonic) { start =>
-      F.guaranteeCase(F.suspend(fa)) {
-        case ExitCase.Canceled => F.unit
-        case _                 => F.flatMap(F.monotonic)(end => observe(labels, seconds(end - start)))
+      F.flatMap(F.attempt(F.suspend(fa))) { result =>
+        Effect.recordResult(result)(F.flatMap(F.monotonic)(end => observe(labels, seconds(end - start))))
       }
     }
 
