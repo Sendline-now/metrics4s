@@ -58,19 +58,36 @@ object Fixture:
   def exemplarsOff(): Unit = System.setProperty("io.prometheus.metrics.exemplars_enabled", "false"): Unit
 
 object Scraped:
-  def require(text: String, prefix: String, labels: (String, String)*): Unit =
-    if !text.linesIterator.exists(line => matches(line, prefix, labels))
-    then throw IllegalStateException(s"No $prefix series with ${labels.mkString(", ")} and a value above zero in the scrape:\n$text")
+  val Buckets: Int = Fixture.bounds.size + 1
 
-  def series(text: String, prefix: String, suffix: String): Int =
-    text.linesIterator.count { line =>
-      val name = line.takeWhile(char => char != '{' && char != ' ')
-      name.startsWith(prefix) && name.endsWith(suffix)
-    }
+  def require(text: String, metric: String, labels: (String, String)*): Unit =
+    if !text.linesIterator.exists(line => named(line, metric) && labelled(line, labels) && value(line).exists(_ > 0))
+    then throw IllegalStateException(s"No $metric series with ${labels.mkString(", ")} and a value above zero in the scrape:\n$text")
 
-  private def matches(line: String, prefix: String, labels: Seq[(String, String)]): Boolean =
-    val name  = line.takeWhile(char => char != '{' && char != ' ')
-    val rest  = if line.contains('}') then line.substring(line.lastIndexOf('}') + 1) else line.substring(name.length)
-    val value = rest.trim.takeWhile(_ != ' ')
+  def histogram(text: String, metric: String, labels: (String, String)*): Unit =
+    val found = text.linesIterator.count(line => bucket(line, metric) && labelled(line, labels))
+    if found != Buckets
+    then throw IllegalStateException(s"$metric with ${labels.mkString(", ")} has $found buckets instead of $Buckets in the scrape:\n$text")
 
-    name.startsWith(prefix) && labels.forall((key, label) => line.contains(s"$key=\"$label\"")) && value.toDoubleOption.exists(_ > 0)
+  def series(text: String, metric: String, suffix: String): Int =
+    text.linesIterator.count(line => named(line, metric) && name(line).endsWith(suffix))
+
+  def buckets(text: String, metric: String): Int =
+    text.linesIterator.count(line => bucket(line, metric))
+
+  private def name(line: String): String =
+    line.takeWhile(char => char != '{' && char != ' ')
+
+  private def named(line: String, metric: String): Boolean =
+    val found = name(line)
+    found == metric || found.startsWith(s"${metric}_")
+
+  private def bucket(line: String, metric: String): Boolean =
+    named(line, metric) && name(line).endsWith("_bucket")
+
+  private def labelled(line: String, labels: Seq[(String, String)]): Boolean =
+    labels.forall((key, label) => line.contains(s"$key=\"$label\""))
+
+  private def value(line: String): Option[Double] =
+    val rest = if line.contains('}') then line.substring(line.lastIndexOf('}') + 1) else line.substring(name(line).length)
+    rest.trim.takeWhile(_ != ' ').toDoubleOption

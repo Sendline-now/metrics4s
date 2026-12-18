@@ -26,13 +26,15 @@ object Recording:
     recording.setGauge()
     recording.recordHttpRequest()
 
-    val text            = recording.scrape()
+    val text                     = recording.scrape()
     Scraped.require(text, "jobs")
-    Scraped.require(text, "requests", "method"            -> Fixture.method, "outcome" -> Fixture.outcome)
-    Scraped.require(text, "request_duration", "method"    -> Fixture.method, "outcome" -> Fixture.outcome)
+    Scraped.require(text, "requests", "method"                     -> Fixture.method, "outcome" -> Fixture.outcome)
+    Scraped.require(text, "request_duration_seconds", "method"     -> Fixture.method, "outcome" -> Fixture.outcome)
+    Scraped.histogram(text, "request_duration_seconds", "method"   -> Fixture.method, "outcome" -> Fixture.outcome)
     Scraped.require(text, "queue_depth")
-    Scraped.require(text, "http_server_requests", "route" -> Fixture.route, "status"   -> Fixture.status)
-    Scraped.require(text, "http_server_request_", "route" -> Fixture.route)
+    Scraped.require(text, "http_server_requests", "route"          -> Fixture.route, "status"   -> Fixture.status)
+    Scraped.require(text, "http_server_request_seconds", "route"   -> Fixture.route)
+    Scraped.histogram(text, "http_server_request_seconds", "route" -> Fixture.route)
     recording
   end of
 
@@ -56,7 +58,7 @@ object Exposition:
     val (found, expected) =
       content match
         case Content.Counters   => (Scraped.series(text, "requests", "_total"), Path.all.size * Fixture.statuses.size)
-        case Content.Histograms => (Scraped.series(text, "request_duration", "_count"), Path.all.size)
+        case Content.Histograms => (Scraped.buckets(text, "request_duration_seconds"), Path.all.size * Scraped.Buckets)
 
     if found != expected
     then throw IllegalStateException(s"$library exposes $found series instead of $expected in the scrape:\n$text")
