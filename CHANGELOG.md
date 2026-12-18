@@ -5,6 +5,18 @@
 Notable changes per release. Breaking changes and how to migrate are in [COMPATIBILITY.md](COMPATIBILITY.md); what is
 not covered yet is in [ROADMAP.md](ROADMAP.md).
 
+## 2.1.1
+
+A patch release. Binary compatible with every release since `1.0.0`, which MiMa checks.
+
+### Changed
+
+- `timed` on a histogram or a gauge records through `attempt`, as `timedBy` and `measure` do, instead of a finalizer.
+  It still records a success and a failure, re-raises the failure as it was, and records nothing of a cancellation. On
+  Kyo, where a finalizer opens a scope, a timed call takes 0.7 µs instead of 23 µs; on cats-effect it costs what timing
+  by hand does.
+- Releases are published from a `v*` tag through GitHub Actions.
+
 ## 2.1.0
 
 A minor release. Binary compatible with every release since `1.0.0`, which MiMa checks.

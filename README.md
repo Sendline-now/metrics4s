@@ -43,8 +43,8 @@ Add a runtime module and the Prometheus backend. This example uses `cats-effect`
 
 ```scala
 libraryDependencies ++= Seq(
-  "now.sendline" %% "metrics4s-cats"       % "2.1.0", // metrics4s-core and cats-effect
-  "now.sendline" %% "metrics4s-prometheus" % "2.1.0", // the backend and the exporter
+  "now.sendline" %% "metrics4s-cats"       % "2.1.1", // metrics4s-core and cats-effect
+  "now.sendline" %% "metrics4s-prometheus" % "2.1.1", // the backend and the exporter
 )
 ```
 
@@ -200,7 +200,7 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [MIGRATION.md](MIGRATION.md) (fro
 Published for `Scala 3.9 LTS` under `now.sendline`:
 
 ```
-"now.sendline" %% "metrics4s-<module>" % "2.1.0"
+"now.sendline" %% "metrics4s-<module>" % "2.1.1"
 ```
 
 | Module | Depends on | What |
