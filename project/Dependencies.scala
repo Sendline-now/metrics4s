@@ -28,6 +28,10 @@ object Dependencies {
     val sttp    = "4.1.6"
     val mongo   = "5.17.0"
     val mongo4s = "6.3.0"
+
+    val micrometer              = "1.18.1"
+    val openTelemetry           = "1.69.1"
+    val openTelemetryPrometheus = "1.69.1-alpha"
   }
 
   object Http4s {
@@ -102,6 +106,16 @@ object Dependencies {
     val otelTesting        = "io.opentelemetry"               % "opentelemetry-sdk-testing" % "1.69.0"      % Test
     val sttpFs2            = "com.softwaremill.sttp.client4" %% "fs2"                       % Versions.sttp % Test
     val all: Seq[ModuleID] = Seq(otelTesting, sttpFs2, testcontainers, testcontainersMongo, ujson, mongo4s, mongoDriver, fs2Io)
+  }
+
+  object Benchmarks {
+    val micrometer    = "io.micrometer"    % "micrometer-registry-prometheus" % Versions.micrometer
+    val openTelemetry = "io.opentelemetry" % "opentelemetry-sdk-metrics"      % Versions.openTelemetry
+
+    val openTelemetryPrometheus = ("io.opentelemetry" % "opentelemetry-exporter-prometheus" % Versions.openTelemetryPrometheus)
+      .excludeAll(ExclusionRule("io.prometheus", "prometheus-metrics-exposition-formats-no-protobuf"))
+
+    val all: Seq[ModuleID] = Seq(micrometer, openTelemetry, openTelemetryPrometheus)
   }
 
   object Testing {

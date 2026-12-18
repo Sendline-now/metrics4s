@@ -223,9 +223,11 @@ lazy val benchmarks = project
   .settings(commonSettings)
   .settings(aggregateSettings)
   .settings(
-    name := "metrics4s-benchmarks"
+    name := "metrics4s-benchmarks",
+    libraryDependencies ++= Dependencies.Benchmarks.all,
+    Jmh / dependencyClasspath += Attributed.blank((Compile / packageBin).value),
   )
-  .dependsOn(prometheus, http, cats, grafana)
+  .dependsOn(prometheus, http, cats, zio, kyo, rapid)
 
 lazy val it = project
   .in(file("it"))
