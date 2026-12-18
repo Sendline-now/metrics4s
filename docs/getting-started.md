@@ -16,10 +16,10 @@ Pick one runtime module and add the Prometheus backend. The other two are option
 
 ```scala
 libraryDependencies ++= Seq(
-  "now.sendline" %% "metrics4s-cats"       % "2.1.0", // or metrics4s-zio, metrics4s-kyo, metrics4s-rapid
-  "now.sendline" %% "metrics4s-prometheus" % "2.1.0", // the backend, the exporter and JVM metrics
-  "now.sendline" %% "metrics4s-grafana"    % "2.1.0", // optional: dashboards, alerts and tables from the definitions
-  "now.sendline" %% "metrics4s-testkit"    % "2.1.0" % Test, // optional: read metrics back in tests
+  "now.sendline" %% "metrics4s-cats"       % "2.1.1", // or metrics4s-zio, metrics4s-kyo, metrics4s-rapid
+  "now.sendline" %% "metrics4s-prometheus" % "2.1.1", // the backend, the exporter and JVM metrics
+  "now.sendline" %% "metrics4s-grafana"    % "2.1.1", // optional: dashboards, alerts and tables from the definitions
+  "now.sendline" %% "metrics4s-testkit"    % "2.1.1" % Test, // optional: read metrics back in tests
 )
 ```
 
