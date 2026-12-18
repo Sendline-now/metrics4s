@@ -214,14 +214,29 @@ The difference between a row and the first row is what `metrics4s` adds on that 
 Time:
 
 <!-- report:runtimes-time -->
+| Per call | cats-effect | ZIO | rapid | Kyo |
+| --- | ---: | ---: | ---: | ---: |
+| The effect alone | 38.4 ns | 14.6 ns | 7.66 ns | 89.8 ns |
+| Count with two labels | 43.8 ns | 23.0 ns | 16.2 ns | 95.8 ns |
+| Time the effect into a histogram | 176 ns | 202 ns | 123 ns | 549 ns |
 <!-- /report -->
 
 Memory allocated in the JVM:
 
 <!-- report:runtimes-memory -->
+| Per call | cats-effect | ZIO | rapid | Kyo |
+| --- | ---: | ---: | ---: | ---: |
+| The effect alone | 73 B | 160 B | 73 B | 126 B |
+| Count with two labels | 121 B | 208 B | 121 B | 174 B |
+| Time the effect into a histogram | 601 B | 1.25 KB | 714 B | 1.11 KB |
 <!-- /report -->
 
-<!-- after the run: say which runtime adds the least to the effect alone, and whether the difference matters next to the effect itself -->
+* **A count adds 5 to 9 ns to the effect on every runtime.** The rest of the row is the runtime: rapid is the cheapest at
+  8 ns for the effect alone, then ZIO at 15 ns, cats-effect at 38 ns and Kyo at 90 ns.
+* **`timed` adds 115 to 190 ns on rapid, cats-effect and ZIO, and 460 ns on Kyo.** Most of it is two reads of the
+  runtime's clock and the step that catches a failure. Before 2.1.1, `timed` went through a finalizer, and on Kyo that
+  opened a scope on every call: 23 µs and 17 KB. It now records through `attempt`, as `timedBy` does.
+* Next to a request that takes milliseconds, none of these differences matters.
 
 ### metrics4s and ZIO's own metrics
 
@@ -229,7 +244,15 @@ ZIO has metrics in its core. Here `Metric.counter("requests").tagged(...)` count
 every call, and `Metric.timer` with the same bounds times the effect through `trackDuration`:
 
 <!-- report:zio-metrics -->
+| Per call | **metrics4s**: time | ZIO metrics: time | **metrics4s**: memory | ZIO metrics: memory |
+| --- | ---: | ---: | ---: | ---: |
+| The effect alone | 14.6 ns | 11.8 ns | 160 B | 144 B |
+| Count with two labels | 23.0 ns | 123 ns | 208 B | 736 B |
+| Time the effect into a histogram | 202 ns | 325 ns | 1.25 KB | 1.60 KB |
 <!-- /report -->
+
+Counting with `metrics4s` costs a fifth of ZIO's own counter, 23 against 123 ns and 208 against 736 bytes, because
+ZIO builds the tagged metric key on every call. Timing costs 202 against 325 ns.
 
 ZIO's metrics reach Prometheus through `zio-metrics-connectors`, which publishes them on an interval. Their scrape is
 not compared here.
@@ -241,10 +264,15 @@ On cats-effect, the alternative to `timed` is to write it out with the Prometheu
 `IO.delay(counter.labelValues(...).inc())` to count:
 
 <!-- report:cats-by-hand -->
+| Per call | **metrics4s**: time | Prometheus client by hand: time | **metrics4s**: memory | Prometheus client by hand: memory |
+| --- | ---: | ---: | ---: | ---: |
+| The effect alone | 38.4 ns | 34.6 ns | 73 B | 73 B |
+| Count with two labels | 43.8 ns | 44.0 ns | 121 B | 137 B |
+| Time the effect into a histogram | 176 ns | 175 ns | 601 B | 609 B |
 <!-- /report -->
 
-`timed` also records an effect that fails, and leaves out one that is canceled.
-<!-- after the run: say what that costs next to the hand-written version -->
+`timed` also records an effect that fails, and leaves out one that is canceled. That costs nothing measurable: 176
+against 175 ns, and slightly less memory than the version by hand.
 
 These are calls one at a time, on one fiber. They say nothing about how a runtime schedules thousands of fibers.
 
@@ -268,7 +296,10 @@ libraries, `LabelsBenchmark` for the labels and `RuntimeBenchmark` for the runti
 
 * Each number is the mean of 3 JVMs with 5 iterations each, after a warmup, in JMH's average time mode. The memory
   comes from its `gc` profiler.
-* <!-- after the run: give the largest JMH 99.9% error as a share of the score for each suite, and say to read smaller differences as none -->
+* JMH's 99.9% error is 2% of the score on the median for the updates and the runtimes, and under 1% for the scrapes.
+  The largest are on the histograms: up to 16% for `metrics4s` and OpenTelemetry, 12% for the Prometheus client. Read a
+  difference of a few nanoseconds there as none.
+* The Runtime suite ran on 2.1.1. The other suites ran on 2.1.0, whose recording code is the same.
 * One thread, except in the eight-thread table. The JVM has a 1 GB heap and G1, and sees 16 processors.
 * The memory is what one operation allocates in the JVM (`gc.alloc.rate.norm`).
 * The JVM runs in a container without a network, on CPUs of its own.

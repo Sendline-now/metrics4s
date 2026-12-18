@@ -256,9 +256,9 @@ OpenTelemetry. Lower is better:
 | Scrape 1,000 counters | 436 µs | 439 µs | 366 µs | 706 µs |
 <!-- /report -->
 
-A label whose values are all known is resolved once, at registration, so an update is an array read. Eight threads on
-the same series, the memory, the ways to declare labels, the four runtimes and how it was measured are in
-[BENCHMARKS.md](BENCHMARKS.md).
+A label whose values are all known is resolved once, at registration, so an update is an array read and allocates
+nothing, where the other three allocate 32 to 168 bytes. Eight threads on the same series, the memory, the ways to
+declare labels, the four runtimes and how it was measured are in [BENCHMARKS.md](BENCHMARKS.md).
 
 ## Design notes
 
