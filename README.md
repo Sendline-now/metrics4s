@@ -244,12 +244,15 @@ release is in **[CHANGELOG.md](CHANGELOG.md)**. What is not covered yet is in **
 
 ## Benchmarks
 
-An update of a metric whose labels are enums costs no more than the same update on the raw Prometheus client. For a
-counter with one label, the [JMH suite](BENCHMARKS.md) measured **125** updates per microsecond against **112** on the
-raw client. The library finds every series once, at registration, and an update is an array read.
+The time of one update from one thread, and of one scrape, next to the Prometheus Java client, Micrometer and
+OpenTelemetry. Lower is better:
 
-A label listed at startup costs a hash lookup: **67** updates per microsecond. These are single-threaded measurements of
-the 1.x release on one desktop machine, so run the suite on your own hardware to compare.
+<!-- report:readme -->
+<!-- /report -->
+
+A label whose values are all known is resolved once, at registration, so an update is an array read. Eight threads on
+the same series, the memory, the ways to declare labels, the four runtimes and how it was measured are in
+[BENCHMARKS.md](BENCHMARKS.md).
 
 ## Design notes
 

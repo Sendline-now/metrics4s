@@ -73,7 +73,7 @@ builds and tests exactly the same; the build only adds the credentials when the 
 | `integrations/http` | the HTTP server and client metrics shared by `integrations/http4s`, `integrations/tapir` and `integrations/sttp` |
 | `integrations/mongo` | command and pool listeners for the MongoDB driver |
 | `it` | Prometheus, Grafana and MongoDB in Docker via [Testcontainers](https://testcontainers.com/), and the examples of the README and the guides, compiled |
-| `benchmarks` | JMH benchmarks of the hot path against the raw Prometheus client |
+| `benchmarks` | JMH benchmarks: `metrics4s` next to the Prometheus client, Micrometer and OpenTelemetry, the ways to declare labels, and the four runtimes |
 
 ## Adding a runtime
 
@@ -120,7 +120,9 @@ through the instruments' `unsafe` side, so they need no effect. Add a dashboard 
 - There is no documentation site in this repository. [oss.sendline.now/metrics4s](https://oss.sendline.now/metrics4s/)
   is built in its own repository from [README.md](README.md) and the files it links, so link between them with
   relative paths.
-- Numbers in [BENCHMARKS.md](BENCHMARKS.md) come from `sbt "benchmarks/Jmh/run"`; rerun it when the hot path changes.
+- Numbers in [BENCHMARKS.md](BENCHMARKS.md) and in the README come from `bash benchmarks/run-linux.sh`, and
+  `python3 benchmarks/report.py <results> --write BENCHMARKS.md --write README.md` puts them in; rerun both when the hot
+  path changes. `SMOKE=1` checks the setup in a few minutes.
 
 ## Code style
 

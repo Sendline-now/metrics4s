@@ -39,6 +39,6 @@ first; the rest can be read in any order.
 * [MIGRATION.md](../MIGRATION.md): what to change when moving from 1.x to 2.x.
 * [COMPATIBILITY.md](../COMPATIBILITY.md): the compatibility policy and the versions it is tested against.
 * [DESIGN.md](../DESIGN.md): why the API has the shape it has.
-* [BENCHMARKS.md](../BENCHMARKS.md): what an update costs.
+* [BENCHMARKS.md](../BENCHMARKS.md): what an update and a scrape cost, next to the Prometheus client, Micrometer and OpenTelemetry.
 * [ROADMAP.md](../ROADMAP.md): what is not covered yet.
 * [The examples](../it/src/test/scala/metrics4s/it/docs): the code shown in these guides, which CI compiles.
