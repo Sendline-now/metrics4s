@@ -5,6 +5,14 @@
 Notable changes per release. Breaking changes and how to migrate are in [COMPATIBILITY.md](COMPATIBILITY.md); what is
 not covered yet is in [ROADMAP.md](ROADMAP.md).
 
+## 2.1.2
+
+A patch release. Binary compatible with every release since `1.0.0`, which MiMa checks.
+
+### Dependencies
+
+- ZIO `2.1.28` and tapir `1.14.5`. The build uses sbt `2.1.3`.
+
 ## 2.1.1
 
 A patch release. Binary compatible with every release since `1.0.0`, which MiMa checks.

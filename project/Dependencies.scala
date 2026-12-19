@@ -11,7 +11,7 @@ object Dependencies {
     val catsEffect        = "3.7.1"
     val catsEffectTesting = "1.8.0"
 
-    val zio = "2.1.27"
+    val zio = "2.1.28"
 
     val kyo = "1.0.0-RC7"
 
@@ -24,7 +24,7 @@ object Dependencies {
     val fs2            = "3.16.0"
 
     val http4s  = "0.23.39"
-    val tapir   = "1.14.3"
+    val tapir   = "1.14.5"
     val sttp    = "4.1.6"
     val mongo   = "5.17.0"
     val mongo4s = "6.3.0"
