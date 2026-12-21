@@ -4,6 +4,7 @@ addSbtPlugin("org.jetbrains.scala" % "sbt-ide-settings" % "1.1.4")
 addSbtPlugin("org.scalameta"       % "sbt-scalafmt"     % "2.6.2")
 addSbtPlugin("com.timushev.sbt"    % "sbt-updates"      % "0.7.1")
 addSbtPlugin("pl.project13.scala"  % "sbt-jmh"          % "0.4.8")
+addSbtPlugin("com.eed3si9n"        % "sbt-salad-days"   % "0.2.0")
 
 dependencyOverrides ++= Seq(
   "org.bouncycastle"     % "bcpg-jdk18on"   % "1.87",
