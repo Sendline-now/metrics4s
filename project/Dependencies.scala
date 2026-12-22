@@ -25,9 +25,9 @@ object Dependencies {
 
     val http4s  = "0.23.39"
     val tapir   = "1.14.5"
-    val sttp    = "4.1.6"
+    val sttp    = "4.2.0"
     val mongo   = "5.17.0"
-    val mongo4s = "6.3.0"
+    val mongo4s = "7.2.1"
 
     val micrometer              = "1.18.1"
     val openTelemetry           = "1.69.1"
@@ -103,8 +103,8 @@ object Dependencies {
     val mongoDriver         = "org.mongodb"        % "mongodb-driver-reactivestreams" % Versions.mongo          % Test
     val fs2Io               = "co.fs2"            %% "fs2-io"                         % Versions.fs2            % Test
 
-    val otelTesting        = "io.opentelemetry"               % "opentelemetry-sdk-testing" % "1.69.0"      % Test
-    val sttpFs2            = "com.softwaremill.sttp.client4" %% "fs2"                       % Versions.sttp % Test
+    val otelTesting        = "io.opentelemetry"               % "opentelemetry-sdk-testing" % Versions.openTelemetry % Test
+    val sttpFs2            = "com.softwaremill.sttp.client4" %% "fs2"                       % Versions.sttp          % Test
     val all: Seq[ModuleID] = Seq(otelTesting, sttpFs2, testcontainers, testcontainersMongo, ujson, mongo4s, mongoDriver, fs2Io)
   }
 
