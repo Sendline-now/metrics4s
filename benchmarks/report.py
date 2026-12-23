@@ -71,9 +71,9 @@ def time(value):
 def size(value):
     if value < 0.5:
         return "0 B"
-    if value < 1 << 10:
+    if value < 1e3:
         return f"{value:.0f} B"
-    return scaled(value, [(1 << 20, "MB"), (1 << 10, "KB")])
+    return scaled(value, [(1e6, "MB"), (1e3, "KB")])
 
 
 def table(corner, columns, rows):
