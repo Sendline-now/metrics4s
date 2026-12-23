@@ -125,10 +125,10 @@ what Prometheus receives.
 <!-- report:scrape -->
 | Library | 1,000 counters: time | 1,000 counters: memory | 1,000 counters: text | 200 histograms: time | 200 histograms: memory | 200 histograms: text |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **metrics4s** | 436 µs | 908 KB | 63.0 KB | 691 µs | 1.26 MB | 219 KB |
-| Prometheus client | 439 µs | 908 KB | 63.0 KB | 694 µs | 1.26 MB | 219 KB |
-| Micrometer | 366 µs | 369 KB | 63.0 KB | 723 µs | 1.37 MB | 232 KB |
-| OpenTelemetry | 706 µs | 1.89 MB | 101 KB | 980 µs | 2.13 MB | 334 KB |
+| **metrics4s** | 436 µs | 930 KB | 64.5 KB | 691 µs | 1.32 MB | 225 KB |
+| Prometheus client | 439 µs | 929 KB | 64.5 KB | 694 µs | 1.32 MB | 225 KB |
+| Micrometer | 366 µs | 378 KB | 64.5 KB | 723 µs | 1.44 MB | 238 KB |
+| OpenTelemetry | 706 µs | 1.98 MB | 104 KB | 980 µs | 2.24 MB | 342 KB |
 <!-- /report -->
 
 * **`metrics4s` keeps its series in the Prometheus client's registry**, so a scrape is the client's own work. Its row and
@@ -191,8 +191,8 @@ A gauge with a bounded label and 1,000 series, updated all at once:
 <!-- report:snapshot -->
 | Update | Time | Memory |
 | --- | ---: | ---: |
-| `replace` with a map of 1,000 values | 84.2 µs | 205 KB |
-| `set` for each of the 1,000 values | 17.4 µs | 23.5 KB |
+| `replace` with a map of 1,000 values | 84.2 µs | 210 KB |
+| `set` for each of the 1,000 values | 17.4 µs | 24.0 KB |
 <!-- /report -->
 
 `replace` also removes the series that are no longer in the map, which a loop of `set` does not. That costs it five
@@ -228,7 +228,7 @@ Memory allocated in the JVM:
 | --- | ---: | ---: | ---: | ---: |
 | The effect alone | 73 B | 160 B | 73 B | 126 B |
 | Count with two labels | 121 B | 208 B | 121 B | 174 B |
-| Time the effect into a histogram | 601 B | 1.25 KB | 714 B | 1.11 KB |
+| Time the effect into a histogram | 601 B | 1.28 KB | 714 B | 1.13 KB |
 <!-- /report -->
 
 * **A count adds 5 to 9 ns to the effect on every runtime.** The rest of the row is the runtime: rapid is the cheapest at
@@ -248,7 +248,7 @@ every call, and `Metric.timer` with the same bounds times the effect through `tr
 | --- | ---: | ---: | ---: | ---: |
 | The effect alone | 14.6 ns | 11.8 ns | 160 B | 144 B |
 | Count with two labels | 23.0 ns | 123 ns | 208 B | 736 B |
-| Time the effect into a histogram | 202 ns | 325 ns | 1.25 KB | 1.60 KB |
+| Time the effect into a histogram | 202 ns | 325 ns | 1.28 KB | 1.64 KB |
 <!-- /report -->
 
 Counting with `metrics4s` costs a fifth of ZIO's own counter, 23 against 123 ns and 208 against 736 bytes, because
@@ -301,7 +301,8 @@ libraries, `LabelsBenchmark` for the labels and `RuntimeBenchmark` for the runti
   difference of a few nanoseconds there as none.
 * The Runtime suite ran on 2.1.1. The other suites ran on 2.1.0, whose recording code is the same.
 * One thread, except in the eight-thread table. The JVM has a 1 GB heap and G1, and sees 16 processors.
-* The memory is what one operation allocates in the JVM (`gc.alloc.rate.norm`).
+* The memory is what one operation allocates in the JVM (`gc.alloc.rate.norm`), in decimal units:
+  1 KB is 1,000 bytes.
 * The JVM runs in a container without a network, on CPUs of its own.
 
 | | |
