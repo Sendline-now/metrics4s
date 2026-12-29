@@ -105,7 +105,7 @@ row for them.
 
 ## Notes on each runtime
 
-* **cats-effect:** the clock drift is sampled by a fiber, with the interval of the starvation check. cats-effect 3.7.1
+* **cats-effect:** the clock drift is sampled by a fiber, with the interval of the starvation check. cats-effect 3.7.2
   counts a timer that fires on its own thread twice in `cats_effect_timers_executed_total`, and
   `cats_effect_timers_canceled_total` lags behind.
 * **ZIO:** a `Supervisor` counts the fibers, so only the ones started after the metrics are registered are counted.

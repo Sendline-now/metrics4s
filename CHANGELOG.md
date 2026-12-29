@@ -5,6 +5,12 @@
 Notable changes per release. Breaking changes and how to migrate are in [COMPATIBILITY.md](COMPATIBILITY.md); what is
 not covered yet is in [ROADMAP.md](ROADMAP.md).
 
+## Unreleased
+
+### Dependencies
+
+- cats-effect `3.7.2`.
+
 ## 2.1.2
 
 A patch release. Binary compatible with every release since `1.0.0`, which MiMa checks.
