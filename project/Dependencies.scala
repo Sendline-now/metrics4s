@@ -8,7 +8,7 @@ object Dependencies {
 
     val prometheus = "1.10.0"
 
-    val catsEffect        = "3.7.1"
+    val catsEffect        = "3.7.2"
     val catsEffectTesting = "1.8.0"
 
     val zio = "2.1.28"

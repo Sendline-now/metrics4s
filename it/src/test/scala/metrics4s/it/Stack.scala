@@ -39,7 +39,7 @@ object PrometheusContainer:
        |          pod: processor-0
        |""".stripMargin
 
-final class GrafanaContainer(network: Network) extends GenericContainer[GrafanaContainer](DockerImageName.parse("grafana/grafana:13.4.0")):
+final class GrafanaContainer(network: Network) extends GenericContainer[GrafanaContainer](DockerImageName.parse("grafana/grafana:13.4.1")):
   withNetwork(network)
   withExposedPorts(3000)
   withEnv("GF_SECURITY_ADMIN_PASSWORD", "metrics4s")

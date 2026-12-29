@@ -10,6 +10,6 @@ dependencyOverrides ++= Seq(
   "org.bouncycastle"     % "bcpg-jdk18on"   % "1.87",
   "org.bouncycastle"     % "bcprov-jdk18on" % "1.87",
   "org.bouncycastle"     % "bcutil-jdk18on" % "1.87",
-  "com.squareup.okhttp3" % "okhttp"         % "4.12.0",
-  "com.squareup.okio"    % "okio"           % "3.18.2",
+  "com.squareup.okhttp3" % "okhttp"         % "4.12.1",
+  "com.squareup.okio"    % "okio"           % "3.19.0",
 )

@@ -135,10 +135,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: ["prom/prometheus:v3.17.0", "grafana/grafana:13.4.0", "mongo:9.0.9"]
+        image: ["prom/prometheus:v3.17.0", "grafana/grafana:13.4.1", "mongo:9.0.9"]
     steps:
       - name: Scan packages in the public image
         run: |
-          docker run --rm aquasec/trivy:0.74.0@sha256:62b1e65e8869bc4b4c6aa4fa2b21595256c7c2f6018a9d9ad61caf87187c1969 image \
+          docker run --rm aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 image \
             --image-src remote --scanners vuln --no-progress --severity HIGH,CRITICAL \
             "${{ matrix.image }}"
