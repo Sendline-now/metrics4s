@@ -1,5 +1,3 @@
 package metrics4s.runtime.kyo
 
-import kyo.{<, Abort, Async}
-
-type KIO[A] = A < (Async & Abort[Throwable])
+type KIO[A] = bridge4s.KIO[A]

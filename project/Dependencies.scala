@@ -11,6 +11,8 @@ object Dependencies {
     val catsEffect        = "3.7.2"
     val catsEffectTesting = "1.8.0"
 
+    val bridge4s = "1.0.0"
+
     val zio = "2.1.28"
 
     val kyo = "1.0.0-RC7"
@@ -27,11 +29,19 @@ object Dependencies {
     val tapir   = "1.14.5"
     val sttp    = "4.2.0"
     val mongo   = "5.17.0"
-    val mongo4s = "7.2.1"
+    val mongo4s = "8.0.0"
 
     val micrometer              = "1.18.1"
     val openTelemetry           = "1.69.1"
     val openTelemetryPrometheus = "1.69.1-alpha"
+  }
+
+  object Bridge4s {
+    val core  = "now.sendline" %% "bridge4s-core"  % Versions.bridge4s
+    val cats  = "now.sendline" %% "bridge4s-cats"  % Versions.bridge4s
+    val zio   = "now.sendline" %% "bridge4s-zio"   % Versions.bridge4s
+    val kyo   = "now.sendline" %% "bridge4s-kyo"   % Versions.bridge4s
+    val rapid = "now.sendline" %% "bridge4s-rapid" % Versions.bridge4s
   }
 
   object Http4s {

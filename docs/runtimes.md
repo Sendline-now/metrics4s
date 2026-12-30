@@ -115,6 +115,6 @@ row for them.
 
 ## A runtime of your own
 
-A runtime is a `given Effect[F]` and, for `observeAllF`, a `given Dispatch[F]`. The four instances pass one shared
+`metrics4s.Effect` is `bridge4s.Effect`. A runtime is a `given Effect[F]` and, for `observeAllF`, a `given Dispatch[F]`. The four instances pass one shared
 `EffectSuite`: exit cases, finalizer errors, brackets, resources, and a `Dispatch` that times out and cancels what it
 gave up on. [CONTRIBUTING.md](../CONTRIBUTING.md#adding-a-runtime) explains how to add another.

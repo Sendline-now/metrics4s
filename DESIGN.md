@@ -95,7 +95,7 @@ flowchart LR
 
 | Module | Depends on | What |
 | --- | --- | --- |
-| `metrics4s-core` | nothing | Definitions, typed labels, instruments, callbacks, the backend SPI, `Effect`/`Dispatch`/`Allocated`, `Metrics[F]` |
+| `metrics4s-core` | bridge4s | Definitions, typed labels, instruments, callbacks, the backend SPI, `Effect`/`Dispatch`/`Allocated`, `Metrics[F]` |
 | `metrics4s-prometheus` | core, client 1.10 | The backend: registry, exporter, JVM metrics |
 | `metrics4s-cats`, `-zio`, `-kyo`, `-rapid` | core, the runtime | `Effect`/`Dispatch` instances, the resource adapter, the runtime's own metrics |
 | `metrics4s-testkit` | prometheus, grafana | A registry per test, typed reads, the raw series map, dashboard coverage |
@@ -309,15 +309,14 @@ client interceptor, a Java callback. The integrations use it.
 
 ## Effect-agnostic by construction
 
-`metrics4s-core` depends on nothing. Recording a value only needs `delay`, so `logging4s`'s single-method `Delay` would
+`metrics4s-core` depends on `bridge4s-core` only, which has no dependencies. Recording a value only needs `delay`, so `logging4s`'s single-method `Delay` would
 cover most of the API, but two features need more:
 
 - `timed` has to read a monotonic clock and see how the effect ended;
 - a gauge whose value lives in `F` has to run `F` on the scrape thread.
 
-So core takes `mongo4s`'s `Effect` with the same seven abstract members. `guaranteeCase` is the load-bearing one,
-`monotonic` is derived, and `sleep` is dropped because nothing here needs it. Without `sleep`, the cats-effect
-instance asks for `Sync` alone. Beside it sits commons' `Dispatch`, with its runner given as an `Allocated`:
+So core uses `bridge4s.Effect`. It needs no `sleep`, so on cats-effect `Sync` is enough. Beside it sits `Dispatch`, with
+its runner given as an `Allocated`:
 
 ```scala
 trait Dispatch[F[*]]:
@@ -328,9 +327,7 @@ object Dispatch:
     def unsafeRunTimed[A](fa: F[A], timeout: FiniteDuration): A
 ```
 
-`Effect` is copied rather than shared with `mongo4s`; see [Deliberately not done](#deliberately-not-done). commons'
-`EffectSuite` comes along with it, extended. It is one abstract spec in core's tests that every runtime module
-extends, so all four instances are held to the same semantics:
+`EffectSuite` is one abstract spec in core's tests that every runtime module extends:
 
 - exit cases;
 - finalizer errors, where the original error is kept and the finalizer's is added as suppressed;
@@ -340,24 +337,12 @@ extends, so all four instances are held to the same semantics:
 
 ## What the shared suite found
 
-Copying the instances was not enough. On its first run the suite failed on three runtimes, each for a reason worth
-knowing:
+On its first run the suite failed on ZIO, for a reason worth knowing:
 
-* **Kyo 1.0.0-RC7 abandons an interrupted fiber rather than resuming it.** The finalizers it owes run with
-  `KyoException("fiber abandoned")`, not `Interrupted`, so a `guaranteeCase` that takes the exit case from what Kyo
-  reports sees a cancellation as `Errored`. The instance records how the body ended instead: the body sets the exit
-  case when it finishes, and a scope that closes with nothing recorded is a cancellation, whatever Kyo reports. Kyo
-  does not wait for those finalizers, so a cancelled fiber's finalizer may finish after the cancellation returns.
-  `mongo4s-kyo` had the same flaw, and `5.1.1` fixes it with the same shape.
 * **ZIO's runtime remembers where it was taken.** `ZIO.runtime` captures the current runtime flags, and a runner
   allocated inside any bracket or `acquireRelease` is allocated uninterruptibly. Every fiber it started then ignored
   the cancellation sent on timeout, so a stuck callback left a fiber behind on every scrape. The runner now runs
   `fa.interruptible`. commons' `TaskToDispatchInstance` has the same flaw.
-* **rapid cancels by interrupting a thread.** An interrupt that reaches running code surfaces as an
-  `InterruptedException`, which the rapid instance reports as `Canceled`. Until rapid `2.10.0` a fiber parked on a
-  callback (a `Completable`) was abandoned and none of its finalizers ran, and `RapidCancellationSpec` pinned that
-  down. Since `2.10.0` rapid wakes it with the same exception, so the rapid instance passes the shared suite on a
-  fiber parked on `Task.completable`, and a rapid release that goes back on it fails that suite.
 
 ## One lifecycle shape, one adapter per runtime
 
@@ -671,11 +656,6 @@ mistake the library could make easy.
 
 **An implicit default registry.** It would remove one `given` from service setup and bring back the process-wide
 coupling that makes metrics leak between tests.
-
-**A shared kernel with `mongo4s` and `logging4s`.** All three need an effect bridge, and a shared `Effect` would remove
-a copy. But every library's release would then depend on the kernel's, and a change one library needs would become a
-change for all three. Seven methods are cheaper to copy. A shared `EffectSuite` in each repository keeps the copies
-honest, and here it found two flaws the original copies still have.
 
 **simpleclient and Dropwizard compatibility.** The point is to be on client 1.x.
 

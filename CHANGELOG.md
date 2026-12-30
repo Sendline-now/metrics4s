@@ -5,11 +5,23 @@
 Notable changes per release. Breaking changes and how to migrate are in [COMPATIBILITY.md](COMPATIBILITY.md); what is
 not covered yet is in [ROADMAP.md](ROADMAP.md).
 
-## Unreleased
+## 3.0.0
+
+Not binary compatible with `2.x`: recompile. Calls, metric names and labels stay the same. See
+[Coming from 2.x](COMPATIBILITY.md#coming-from-2x).
+
+### Changed
+
+- The effects of all runtimes come from [bridge4s](https://github.com/Sendline-now/bridge4s) `1.0.0`. `metrics4s.Effect` is
+  `bridge4s.Effect`, and an instance of your own needs `bracketCase` and `tailRecM`.
+
+### Removed
+
+- `ExitCase.errorOf`.
 
 ### Dependencies
 
-- cats-effect `3.7.2`.
+- cats-effect `3.7.2`, bridge4s `1.0.0`.
 
 ## 2.1.2
 

@@ -2,6 +2,7 @@ package metrics4s.benchmarks
 
 import java.time.Duration
 
+import scala.annotation.tailrec
 import scala.concurrent.duration.{FiniteDuration, MILLISECONDS}
 
 import metrics4s.*
@@ -26,15 +27,25 @@ type Direct[A] = A
 
 object Direct:
   given Effect[Direct] = new Effect[Direct]:
-    def pure[A](a: A): A                                        = a
-    def delay[A](a: => A): A                                    = a
-    def map[A, B](fa: A)(f: A => B): B                          = f(fa)
-    def flatMap[A, B](fa: A)(f: A => B): B                      = f(fa)
-    def raiseError[A](error: Throwable): A                      = throw error
-    def handleErrorWith[A](fa: A)(f: Throwable => A): A         = fa
-    def guaranteeCase[A](fa: A)(finalizer: ExitCase => Unit): A =
+    def pure[A](a: A): A                                                              = a
+    def delay[A](a: => A): A                                                          = a
+    def map[A, B](fa: A)(f: A => B): B                                                = f(fa)
+    def flatMap[A, B](fa: A)(f: A => B): B                                            = f(fa)
+    def raiseError[A](error: Throwable): A                                            = throw error
+    def handleErrorWith[A](fa: A)(f: Throwable => A): A                               = fa
+    def guaranteeCase[A](fa: A)(finalizer: ExitCase => Unit): A                       =
       finalizer(ExitCase.Succeeded)
       fa
+    def bracketCase[A, B](acquire: A)(use: A => B)(release: (A, ExitCase) => Unit): B =
+      val result = use(acquire)
+      release(acquire, ExitCase.Succeeded)
+      result
+
+    @tailrec
+    def tailRecM[A, B](initial: A)(f: A => Either[A, B]): B =
+      f(initial) match
+        case Left(next)   => tailRecM(next)(f)
+        case Right(value) => value
 
 object Fixture:
   val method: String  = "get"

@@ -1,5 +1,6 @@
 package metrics4s
 
+import scala.annotation.tailrec
 import scala.util.control.NonFatal
 
 type Eval[A] = () => A
@@ -22,8 +23,20 @@ object Eval:
         try fa()
         catch case NonFatal(error) => f(error)()
 
+    def tailRecM[A, B](initial: A)(f: A => Eval[Either[A, B]]): Eval[B] =
+      () =>
+        @tailrec
+        def loop(state: A): B =
+          f(state)() match
+            case Left(next)   => loop(next)
+            case Right(value) => value
+        loop(initial)
+
     def guaranteeCase[A](fa: Eval[A])(finalizer: ExitCase => Eval[Unit]): Eval[A] =
       () =>
         val result = Eval.attempt(fa)
         runFinalizer(result.fold(ExitCase.Errored(_), _ => ExitCase.Succeeded), finalizer)()
         result.fold(error => throw error, identity)
+
+    def bracketCase[A, B](acquire: Eval[A])(use: A => Eval[B])(release: (A, ExitCase) => Eval[Unit]): Eval[B] =
+      flatMap(acquire)(a => guaranteeCase(suspend(use(a)))(exitCase => release(a, exitCase)))
