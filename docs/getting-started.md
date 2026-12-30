@@ -16,16 +16,16 @@ Pick one runtime module and add the Prometheus backend. The other two are option
 
 ```scala
 libraryDependencies ++= Seq(
-  "now.sendline" %% "metrics4s-cats"       % "3.0.0", // or metrics4s-zio, metrics4s-kyo, metrics4s-rapid
-  "now.sendline" %% "metrics4s-prometheus" % "3.0.0", // the backend, the exporter and JVM metrics
-  "now.sendline" %% "metrics4s-grafana"    % "3.0.0", // optional: dashboards, alerts and tables from the definitions
-  "now.sendline" %% "metrics4s-testkit"    % "3.0.0" % Test, // optional: read metrics back in tests
+  "now.sendline" %% "metrics4s-cats"       % "3.1.0", // or metrics4s-zio, metrics4s-kyo, metrics4s-rapid, metrics4s-ox
+  "now.sendline" %% "metrics4s-prometheus" % "3.1.0", // the backend, the exporter and JVM metrics
+  "now.sendline" %% "metrics4s-grafana"    % "3.1.0", // optional: dashboards, alerts and tables from the definitions
+  "now.sendline" %% "metrics4s-testkit"    % "3.1.0" % Test, // optional: read metrics back in tests
 )
 ```
 
 A runtime module brings `metrics4s-core`. The [module table](../README.md#modules) lists every artifact.
 
-Requirements: Scala 3.9 or newer, and JDK 17 or newer. `metrics4s-rapid` needs JDK 21 and `metrics4s-kyo` needs
+Requirements: Scala 3.9 or newer, and JDK 17 or newer. `metrics4s-rapid` and `metrics4s-ox` need JDK 21, `metrics4s-kyo` needs
 JDK 25, like the libraries they wrap.
 
 ## A whole service
@@ -115,7 +115,7 @@ The compiler cannot check these three things:
 | --- | --- |
 | `metrics4s` | `Counter`, `Gauge`, `Histogram`, `Info`, `Buckets`, `LabelValue`, `Labels`, `Metrics`, `MetricsConfig`, `Measured`, `Allocated`, `MetricError`, `MetricSchema`, `Ratio`, `ByteCount` |
 | `metrics4s.prometheus` | `PrometheusMetrics`, `PrometheusExporter`, `PrometheusScrape` |
-| `metrics4s.runtime.cats`, `.zio`, `.kyo`, `.rapid` | the runtime's instances, its resource syntax and its runtime metrics |
+| `metrics4s.runtime.cats`, `.zio`, `.kyo`, `.rapid`, `.ox` | the runtime's instances, its resource syntax and its runtime metrics |
 | `metrics4s.grafana` | `Dashboard`, `Row`, `Panel`, `Stat`, `Rows`, `AlertRule`, `MetricsDoc` |
 | `metrics4s.http` | `HttpServerMetrics`, `HttpClientMetrics`, `StatusClass`, `ClientStatus`, `Route`, `Operation` |
 | `metrics4s.http4s`, `.tapir`, `.sttpclient`, `.mongo` | the integrations |
@@ -125,5 +125,5 @@ The compiler cannot check these three things:
 
 * [Defining metrics](defining-metrics.md) and [Labels and limits](labels.md): what a metric can be.
 * [Recording](recording.md): updating, timing and counting.
-* [Runtimes](runtimes.md): the same service on `ZIO`, `Kyo` and `rapid`.
+* [Runtimes](runtimes.md): the same service on `ZIO`, `Kyo`, `rapid` and `ox`.
 * [Dashboards](dashboards.md) and [Testing](testing.md): what else the definitions give you.

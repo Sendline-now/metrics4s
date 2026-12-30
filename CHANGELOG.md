@@ -5,6 +5,16 @@
 Notable changes per release. Breaking changes and how to migrate are in [COMPATIBILITY.md](COMPATIBILITY.md); what is
 not covered yet is in [ROADMAP.md](ROADMAP.md).
 
+## 3.1.0
+
+Binary compatible with `3.0.0`.
+
+### Added
+
+- **`metrics4s-ox`, a fifth runtime.** On [ox](https://ox.softwaremill.com) `counter.inc()` is a plain call inside a
+  `supervised` scope, and `allocated.toScope` releases an exporter with the scope. Needs JDK 21. See
+  [Runtimes](docs/runtimes.md).
+
 ## 3.0.0
 
 Not binary compatible with `2.x`: recompile. Calls, metric names and labels stay the same. See

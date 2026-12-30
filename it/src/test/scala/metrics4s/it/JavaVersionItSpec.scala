@@ -10,6 +10,7 @@ import metrics4s.tapir.TapirMetrics
 import metrics4s.sttpclient.SttpMetrics
 import metrics4s.http.HttpServerMetrics
 import metrics4s.testkit.MetricsTestkit
+import metrics4s.runtime.ox.OxInstances
 import metrics4s.runtime.zio.ZioInstances
 import metrics4s.runtime.kyo.KyoInstances
 import metrics4s.runtime.cats.CatsInstances
@@ -27,6 +28,7 @@ final class JavaVersionItSpec extends AnyWordSpec, Matchers:
     "metrics4s-zio"        -> classOf[ZioInstances],
     "metrics4s-kyo"        -> classOf[KyoInstances],
     "metrics4s-rapid"      -> classOf[RapidInstances],
+    "metrics4s-ox"         -> classOf[OxInstances],
     "metrics4s-testkit"    -> classOf[MetricsTestkit],
     "metrics4s-grafana"    -> classOf[Dashboard],
     "metrics4s-http"       -> classOf[HttpServerMetrics],

@@ -31,14 +31,15 @@ What to change when moving from 1.x to `2.0.0` is in the [migration notes](MIGRA
 | | Version |
 | --- | --- |
 | Scala | `3.9.0` (built on the LTS); the `it` module compiles on `3.10.1` against it |
-| JDK, to run | 17 or newer: every module is compiled to Java 17 class files. `metrics4s-rapid` needs 21, because rapid runs on virtual threads, and `metrics4s-kyo` needs 25, because Kyo ships Java 25 class files |
+| JDK, to run | 17 or newer: every module is compiled to Java 17 class files. `metrics4s-rapid` and `metrics4s-ox` need 21, because both run on virtual threads, and `metrics4s-kyo` needs 25, because Kyo ships Java 25 class files |
 | JDK, to build | 25 or newer, checked when the build loads |
 | Prometheus Java client | `1.10.0` |
-| bridge4s | `1.0.0` |
+| bridge4s | `1.0.1` |
 | cats-effect | `3.7.2` |
 | ZIO | `2.1.28` |
 | Kyo | `1.0.0-RC7` |
 | rapid | `2.10.0` |
+| ox | `1.1.3` |
 | http4s | `0.23.39` |
 | tapir | `1.14.5` |
 | sttp client | `4.2.0` |

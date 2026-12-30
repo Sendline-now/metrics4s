@@ -68,3 +68,17 @@ object RapidService:
     PrometheusExporter.allocated[Task]("127.0.0.1", 9090, registry).use { _ =>
       Metrics[Task].register(ProcessorMetrics.processed).flatMap(_.inc(Outcome.Ok))
     }
+
+object OxService:
+  import ox.Ox
+  import metrics4s.runtime.ox.Direct
+
+  import metrics4s.runtime.ox.syntax.given
+  import metrics4s.runtime.ox.OxInstances.given
+
+  def service(registry: PrometheusRegistry)(using Ox): Unit =
+    given Metrics[Direct] = PrometheusMetrics[Direct](registry)
+
+    val _         = PrometheusExporter.allocated[Direct]("127.0.0.1", 9090, registry).toScope
+    val processed = Metrics[Direct].register(ProcessorMetrics.processed)
+    processed.inc(Outcome.Ok)

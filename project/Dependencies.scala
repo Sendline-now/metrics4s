@@ -12,13 +12,15 @@ object Dependencies {
     val catsEffect        = "3.7.2"
     val catsEffectTesting = "1.8.0"
 
-    val bridge4s = "1.0.0"
+    val bridge4s = "1.0.1"
 
     val zio = "2.1.28"
 
     val kyo = "1.0.0-RC7"
 
     val rapid = "2.10.0"
+
+    val ox = "1.1.3"
 
     val scalatest = "3.2.20"
 
@@ -30,7 +32,7 @@ object Dependencies {
     val tapir   = "1.14.5"
     val sttp    = "4.2.0"
     val mongo   = "5.17.0"
-    val mongo4s = "8.0.0"
+    val mongo4s = "8.0.1"
 
     val micrometer              = "1.18.1"
     val openTelemetry           = "1.69.1"
@@ -43,6 +45,7 @@ object Dependencies {
     val zio   = "now.sendline" %% "bridge4s-zio"   % Versions.bridge4s
     val kyo   = "now.sendline" %% "bridge4s-kyo"   % Versions.bridge4s
     val rapid = "now.sendline" %% "bridge4s-rapid" % Versions.bridge4s
+    val ox    = "now.sendline" %% "bridge4s-ox"    % Versions.bridge4s
   }
 
   object Http4s {
@@ -104,6 +107,12 @@ object Dependencies {
     val rapidCore = "com.outr" %% "rapid-core" % Versions.rapid
 
     val all: Seq[ModuleID] = Seq(rapidCore)
+  }
+
+  object Ox {
+    val oxCore = "com.softwaremill.ox" %% "core" % Versions.ox
+
+    val all: Seq[ModuleID] = Seq(oxCore)
   }
 
   object IntegrationTesting {
