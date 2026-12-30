@@ -59,6 +59,17 @@ def service(registry: PrometheusRegistry): Task[Unit] =
   }
 ```
 
+`ox`, inside a `supervised` scope:
+
+```scala
+def service(registry: PrometheusRegistry)(using Ox): Unit =
+  given Metrics[Direct] = PrometheusMetrics[Direct](registry)
+
+  val _         = PrometheusExporter.allocated[Direct]("127.0.0.1", 9090, registry).toScope
+  val processed = Metrics[Direct].register(ProcessorMetrics.processed)
+  processed.inc(Outcome.Ok)
+```
+
 * [Instances](#instances)
 * [Resources](#resources)
 * [Runtime metrics](#runtime-metrics)
@@ -73,6 +84,7 @@ def service(registry: PrometheusRegistry): Task[Unit] =
 | ZIO | `metrics4s-zio` | `zio.Task` | `metrics4s.runtime.zio.ZioInstances.given` | 17 |
 | Kyo | `metrics4s-kyo` | `KIO`, which is `A < (Async & Abort[Throwable])` | `metrics4s.runtime.kyo.KyoInstances.given` | 25 |
 | rapid | `metrics4s-rapid` | `rapid.Task` | `metrics4s.runtime.rapid.RapidInstances.given` | 21 |
+| ox | `metrics4s-ox` | `Direct[A]`, which is `Ox ?=> A` | `metrics4s.runtime.ox.OxInstances.given` | 21 |
 
 On cats-effect, `observeAllF` and the runtime metrics need `Async`. Everything else in the core needs only `Sync`.
 
@@ -87,13 +99,14 @@ which the runtime turns into its own resource:
 | ZIO | `allocated.toScoped` | `ZIO[Scope, Throwable, A]` | `metrics4s.runtime.zio.syntax.given` |
 | Kyo | `allocated.toScope` | `A < (Scope & Async & Abort[Throwable])` | `metrics4s.runtime.kyo.syntax.given` |
 | rapid | `allocated.use(f)` | `Task[B]` | none |
+| ox | `allocated.toScope` | the value, released when the scope ends | `metrics4s.runtime.ox.syntax.given` |
 
 `use` works on every runtime. `Allocated` also has `map` and `flatMap`, and what they combine is released in reverse
 order.
 
 ## Runtime metrics
 
-Every module but rapid's exports metrics of the runtime itself, and [`Rows`](dashboards.md#shared-rows) has a dashboard
+Every module but those of rapid and ox exports metrics of the runtime itself, and [`Rows`](dashboards.md#shared-rows) has a dashboard
 row for them.
 
 | Runtime | Start them with | Families |
@@ -102,6 +115,7 @@ row for them.
 | ZIO | `ZioRuntimeMetrics.scoped` | `zio_executor_*{executor}` for the default and the blocking executor, `zio_fibers{state}`, `zio_fibers_started_total`, `zio_fibers_ended_total{outcome}` |
 | Kyo | `KyoRuntimeMetrics.scoped` | `kyo_scheduler_*`, `kyo_worker_*{worker}` |
 | rapid | none | rapid exposes no scheduler state |
+| ox | none | ox runs on virtual threads and has no scheduler of its own |
 
 ## Notes on each runtime
 
@@ -112,9 +126,11 @@ row for them.
 * **Kyo:** everything is read from one `Scheduler.status()` per scrape. Kyo does not wait for the finalizers of a
   cancelled fiber, so they may finish after the cancellation returns.
 * **rapid:** cancelling interrupts a thread, so the library treats an `InterruptedException` as a cancellation.
+* **ox:** a call runs where it is written. Under `-Wvalue-discard` drop a result with `val _ =`: the usual `: Unit` does
+  not silence the compiler here. A callback of `observeAllF` runs in a scope of its own, on a thread of its own.
 
 ## A runtime of your own
 
-`metrics4s.Effect` is `bridge4s.Effect`. A runtime is a `given Effect[F]` and, for `observeAllF`, a `given Dispatch[F]`. The four instances pass one shared
+`metrics4s.Effect` is `bridge4s.Effect`. A runtime is a `given Effect[F]` and, for `observeAllF`, a `given Dispatch[F]`. The five instances pass one shared
 `EffectSuite`: exit cases, finalizer errors, brackets, resources, and a `Dispatch` that times out and cancels what it
 gave up on. [CONTRIBUTING.md](../CONTRIBUTING.md#adding-a-runtime) explains how to add another.

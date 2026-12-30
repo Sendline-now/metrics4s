@@ -7,7 +7,7 @@
 
 # metrics4s
 
-Prometheus metrics for `Scala 3`, checked by the compiler. It works with `cats-effect`, `ZIO`, `Kyo` or `rapid`, and
+Prometheus metrics for `Scala 3`, checked by the compiler. It works with `cats-effect`, `ZIO`, `Kyo`, `rapid` or `ox`, and
 builds Grafana dashboards and alerts from the same definitions.
 
 [![CI](https://github.com/sendline-now/metrics4s/actions/workflows/ci.yml/badge.svg)](https://github.com/sendline-now/metrics4s/actions/workflows/ci.yml)
@@ -20,7 +20,7 @@ If metrics4s saves you time, a ⭐ on GitHub helps other Scala developers find i
 
 `metrics4s` wraps the official Prometheus Java client 1.x. The runtime and the backend are separate modules, each
 brought in with one `given`. The core depends only on [bridge4s](https://github.com/Sendline-now/bridge4s), which has the
-effects of the four runtimes.
+effects of the five runtimes.
 
 ## What you get
 
@@ -34,7 +34,7 @@ effects of the four runtimes.
 * **A limit on every metric.** A metric that grows past its limit drops the new series and counts what it dropped.
 * **Dashboards and alerts from the definitions.** A Grafana dashboard, alert rules and a table for your README read the
   same definitions as the service, so they cannot drift apart.
-* **Four runtimes, one API.** You get your runtime's own effect and resource types, and metrics of the runtime itself.
+* **Five runtimes, one API.** You get your runtime's own effect and resource types, and metrics of the runtime itself.
 * **Integrations.** http4s, Tapir, sttp and the MongoDB driver.
 * **Tests on a real registry.** The testkit reads values back by definition, so a test cannot misspell a series.
 
@@ -44,8 +44,8 @@ Add a runtime module and the Prometheus backend. This example uses `cats-effect`
 
 ```scala
 libraryDependencies ++= Seq(
-  "now.sendline" %% "metrics4s-cats"       % "3.0.0", // metrics4s-core and cats-effect
-  "now.sendline" %% "metrics4s-prometheus" % "3.0.0", // the backend and the exporter
+  "now.sendline" %% "metrics4s-cats"       % "3.1.0", // metrics4s-core and cats-effect
+  "now.sendline" %% "metrics4s-prometheus" % "3.1.0", // the backend and the exporter
 )
 ```
 
@@ -77,7 +77,7 @@ object FirstMetric extends IOApp.Simple:
 Start it with `sbt run`, and in a second terminal run `curl -fsS http://127.0.0.1:9464/metrics`. The page has
 `jobs_total 1.0`.
 
-`metrics4s` needs Scala 3.9 or newer and JDK 17 or newer (JDK 21 for `metrics4s-rapid`, JDK 25 for `metrics4s-kyo`).
+`metrics4s` needs Scala 3.9 or newer and JDK 17 or newer (JDK 21 for `metrics4s-rapid` and `metrics4s-ox`, JDK 25 for `metrics4s-kyo`).
 [Getting started](docs/getting-started.md) shows a service with several metrics, and what to check before production.
 Coming from 1.x, read the [migration guide](MIGRATION.md) first.
 
@@ -159,6 +159,7 @@ More in [Testing](docs/testing.md).
 | `metrics4s-zio` | `zio.Task` | a scoped `ZIO` | `metrics4s.runtime.zio.ZioInstances.given` |
 | `metrics4s-kyo` | `A < (Async & Abort[Throwable])` | a `Scope` effect | `metrics4s.runtime.kyo.KyoInstances.given` |
 | `metrics4s-rapid` | `rapid.Task` | `use` | `metrics4s.runtime.rapid.RapidInstances.given` |
+| `metrics4s-ox` | `Direct[A]`, which is `Ox ?=> A` | the `supervised` scope | `metrics4s.runtime.ox.OxInstances.given` |
 
 To change runtime, swap the module and the import. The definitions and the calls stay the same. See
 [Runtimes](docs/runtimes.md).
@@ -184,7 +185,7 @@ Each has a ready dashboard row. See [Integrations](docs/integrations.md).
 | [Recording](docs/recording.md) | registering, updating, timing, `Measured`, replacing a gauge, scoped metrics |
 | [Reading at scrape time](docs/scrape-time.md) | `observe`, `observeAll`, `observeAllF`, failing callbacks |
 | [Prometheus](docs/prometheus.md) | the registry, the exporter, a `/metrics` route of your own, JVM metrics |
-| [Runtimes](docs/runtimes.md) | the same service on all four, resources, runtime metrics |
+| [Runtimes](docs/runtimes.md) | the same service on all five, resources, runtime metrics |
 | [Dashboards](docs/dashboards.md) | panels, stats, filters, shared rows, keeping the JSON in the repository |
 | [Alerts](docs/alerts.md) | Prometheus alert rules from the definitions |
 | [Integrations](docs/integrations.md) | http4s, Tapir, sttp, MongoDB |
@@ -202,7 +203,7 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [MIGRATION.md](MIGRATION.md) (fro
 Published for `Scala 3.9 LTS` under `now.sendline`:
 
 ```
-"now.sendline" %% "metrics4s-<module>" % "3.0.0"
+"now.sendline" %% "metrics4s-<module>" % "3.1.0"
 ```
 
 | Module | Depends on | What |
@@ -211,6 +212,7 @@ Published for `Scala 3.9 LTS` under `now.sendline`:
 | `metrics4s-prometheus` | core, Prometheus client 1.10 | The backend, the exporter, JVM metrics |
 | `metrics4s-cats`, `-zio`, `-kyo` | core, the runtime | Instances, resource adapters, runtime metrics |
 | `metrics4s-rapid` | core, rapid | Instances |
+| `metrics4s-ox` | core, ox | Instances, the resource adapter |
 | `metrics4s-grafana` | core | Dashboards, alert rules and README tables |
 | `metrics4s-testkit` | prometheus, grafana | A registry per test, typed reads, dashboard coverage |
 | `metrics4s-http` | core | The HTTP definitions the HTTP integrations share |
@@ -229,7 +231,7 @@ flowchart LR
         E["Effect · Dispatch · Allocated"]
     end
 
-    RT["runtime<br/>cats-effect · ZIO · Kyo · rapid"] -->|given Effect, Dispatch<br/>runtime metrics| core
+    RT["runtime<br/>cats-effect · ZIO · Kyo · rapid · ox"] -->|given Effect, Dispatch<br/>runtime metrics| core
     PB["metrics4s-prometheus<br/>client 1.x · exporter · JVM"] -->|given Metrics F| core
     TK["metrics4s-testkit"] --> PB
     GR["metrics4s-grafana<br/>dashboards · alerts · README tables"] --> core

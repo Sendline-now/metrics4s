@@ -10,7 +10,7 @@ first; the rest can be read in any order.
 | Guide | Read it when you want to |
 | --- | --- |
 | [Getting started](getting-started.md) | install the library, see a whole service, or know what to check before production |
-| [Runtimes](runtimes.md) | use `cats-effect`, `ZIO`, `Kyo` or `rapid`, and export the runtime's own metrics |
+| [Runtimes](runtimes.md) | use `cats-effect`, `ZIO`, `Kyo`, `rapid` or `ox`, and export the runtime's own metrics |
 | [Coming from the Prometheus Java client](coming-from-prometheus-java-client.md) | move an application from the official client, and keep its series |
 | [Recipes](../RECIPES.md) | copy a solution: a ZIO service, labels from the configuration, errors as a label |
 

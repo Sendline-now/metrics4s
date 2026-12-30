@@ -59,7 +59,7 @@ jobs:
 
       - name: Test published modules on their minimum JVM
         run: |
-          sbt 'set every Test / fork := true; set every Test / javaHome := Some(file(sys.env("JAVA_HOME_17_X64"))); core/testOnly *Spec; grafana/testOnly *Spec; testkit/testOnly *Spec; cats/testOnly *Spec; zio/testOnly *Spec; http/testOnly *Spec; http4s/testOnly *Spec; tapir/testOnly *Spec; sttp/testOnly *Spec; mongo/testOnly *Spec; set every Test / javaHome := Some(file(sys.env("JAVA_HOME_21_X64"))); rapid/testOnly *Spec'
+          sbt 'set every Test / fork := true; set every Test / javaHome := Some(file(sys.env("JAVA_HOME_17_X64"))); core/testOnly *Spec; grafana/testOnly *Spec; testkit/testOnly *Spec; cats/testOnly *Spec; zio/testOnly *Spec; http/testOnly *Spec; http4s/testOnly *Spec; tapir/testOnly *Spec; sttp/testOnly *Spec; mongo/testOnly *Spec; set every Test / javaHome := Some(file(sys.env("JAVA_HOME_21_X64"))); rapid/testOnly *Spec; ox/testOnly *Spec'
 
       - name: Binary compatibility
         run: sbt mimaReportBinaryIssues

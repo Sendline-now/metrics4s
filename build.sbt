@@ -1,7 +1,7 @@
 import Dependencies.Versions
 import com.typesafe.tools.mima.plugin.MimaKeys.mimaPreviousArtifacts
 
-lazy val binaryCompatibleWith = Set.empty[String]
+lazy val binaryCompatibleWith = Set("3.0.0")
 
 lazy val requiredJdk = 25
 
@@ -33,7 +33,7 @@ lazy val commonSettings = Seq(
   organizationHomepage   := Some(uri("https://oss.sendline.now/")),
   homepage               := Some(uri("https://oss.sendline.now/metrics4s/")),
   description            := "Typed, effect-agnostic metrics for Scala 3 on the Prometheus Java client",
-  version                := "3.0.0",
+  version                := "3.1.0",
   versionScheme          := Some("semver-spec"),
   scalaVersion           := Versions.scala3,
   parallelExecution      := true,
@@ -150,11 +150,22 @@ lazy val rapid = project
   )
   .dependsOn(core % "compile->compile;test->test", testkit % Test)
 
+lazy val ox = project
+  .in(file("runtime/ox"))
+  .settings(commonSettings)
+  .settings(
+    name                  := "metrics4s-ox",
+    mimaPreviousArtifacts := Set.empty,
+    libraryDependencies ++= Dependencies.Ox.all,
+    libraryDependencies += Dependencies.Bridge4s.ox,
+  )
+  .dependsOn(core % "compile->compile;test->test", testkit % Test)
+
 lazy val runtime = project
   .in(file("runtime"))
   .settings(commonSettings)
   .settings(aggregateSettings)
-  .aggregate(cats, zio, kyo, rapid)
+  .aggregate(cats, zio, kyo, rapid, ox)
 
 lazy val testkit = project
   .in(file("testkit"))
@@ -232,7 +243,7 @@ lazy val benchmarks = project
     libraryDependencies ++= Dependencies.Benchmarks.all,
     Jmh / dependencyClasspath += Attributed.blank((Compile / packageBin).value),
   )
-  .dependsOn(prometheus, http, cats, zio, kyo, rapid)
+  .dependsOn(prometheus, http, cats, zio, kyo, rapid, ox)
 
 lazy val it = project
   .in(file("it"))
@@ -256,7 +267,7 @@ lazy val it = project
     ),
     libraryDependencies ++= Dependencies.IntegrationTesting.all ++ Seq(Dependencies.Tapir.http4sServer, Dependencies.Http4s.dsl),
   )
-  .dependsOn(core, prometheus, cats, zio, kyo, rapid, testkit, grafana, http, http4s, tapir, sttp, mongo)
+  .dependsOn(core, prometheus, cats, zio, kyo, rapid, ox, testkit, grafana, http, http4s, tapir, sttp, mongo)
 
 lazy val root = project
   .in(file("."))

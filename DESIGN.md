@@ -86,7 +86,7 @@ flowchart LR
         E["Effect · Dispatch · Allocated"]
     end
 
-    RT["runtime<br/>cats-effect · ZIO · Kyo · rapid"] -->|given Effect, Dispatch<br/>runtime metrics| core
+    RT["runtime<br/>cats-effect · ZIO · Kyo · rapid · ox"] -->|given Effect, Dispatch<br/>runtime metrics| core
     PB["metrics4s-prometheus<br/>client 1.x · exporter · JVM"] -->|given Metrics F| core
     TK["metrics4s-testkit"] --> PB
     GR["metrics4s-grafana<br/>dashboards · README tables"] --> core
@@ -97,7 +97,7 @@ flowchart LR
 | --- | --- | --- |
 | `metrics4s-core` | bridge4s | Definitions, typed labels, instruments, callbacks, the backend SPI, `Effect`/`Dispatch`/`Allocated`, `Metrics[F]` |
 | `metrics4s-prometheus` | core, client 1.10 | The backend: registry, exporter, JVM metrics |
-| `metrics4s-cats`, `-zio`, `-kyo`, `-rapid` | core, the runtime | `Effect`/`Dispatch` instances, the resource adapter, the runtime's own metrics |
+| `metrics4s-cats`, `-zio`, `-kyo`, `-rapid`, `-ox` | core, the runtime | `Effect`/`Dispatch` instances, the resource adapter, the runtime's own metrics |
 | `metrics4s-testkit` | prometheus, grafana | A registry per test, typed reads, the raw series map, dashboard coverage |
 | `metrics4s-grafana` | core | Dashboard JSON and README tables from definitions |
 | `metrics4s-http` | core | The HTTP definitions the HTTP integrations share |
@@ -366,6 +366,7 @@ Each runtime module turns it into its own idiom once, through `metrics4s.runtime
 | ZIO | `allocated.toScoped` | `ZIO[Scope, Throwable, A]` |
 | Kyo | `allocated.toScope` | `A < (Scope & Async & Abort[Throwable])` |
 | rapid | `allocated.use(f)` | rapid has no resource type, so core's `use` is the idiom |
+| ox | `allocated.toScope` | the value, released with the `supervised` scope |
 
 ## Runtimes live under metrics4s.runtime
 
@@ -491,6 +492,7 @@ working. A spec in each runtime module compares the exported families with the l
 | ZIO | Default and blocking executors (workers, concurrency, queue, enqueued, dequeued), fibers by state and by outcome through a `Supervisor` | Only fibers started after the supervisor is added are counted |
 | Kyo | One batch callback over `Scheduler.status()`: workers, load, admission, regulators, per-worker counters | `status()` takes a stack trace per busy worker, so it is read once per scrape; regulator averages are `NaN` until the first measurement and are left out; `kyo-kernel` declares JMH as a compile dependency, which is excluded |
 | rapid | Nothing | rapid 2.10.0 has a `TaskMonitor` trait but no hook to install one |
+| ox | Nothing | ox has no scheduler of its own: its forks are virtual threads |
 
 The cats-effect clock drift fiber is the one runtime metric that needs scheduling. It is therefore the one that is a
 `Resource` of the runtime rather than a callback.
