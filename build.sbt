@@ -1,7 +1,7 @@
 import Dependencies.Versions
 import com.typesafe.tools.mima.plugin.MimaKeys.mimaPreviousArtifacts
 
-lazy val binaryCompatibleWith = Set("1.0.0", "1.0.1", "1.1.0", "2.0.0", "2.1.0", "2.1.1")
+lazy val binaryCompatibleWith = Set.empty[String]
 
 lazy val requiredJdk = 25
 
@@ -33,7 +33,7 @@ lazy val commonSettings = Seq(
   organizationHomepage   := Some(uri("https://oss.sendline.now/")),
   homepage               := Some(uri("https://oss.sendline.now/metrics4s/")),
   description            := "Typed, effect-agnostic metrics for Scala 3 on the Prometheus Java client",
-  version                := "2.1.2",
+  version                := "3.0.0",
   versionScheme          := Some("semver-spec"),
   scalaVersion           := Versions.scala3,
   parallelExecution      := true,
@@ -91,7 +91,8 @@ lazy val core = project
   .in(file("core"))
   .settings(commonSettings)
   .settings(
-    name := "metrics4s-core"
+    name := "metrics4s-core",
+    libraryDependencies += Dependencies.Bridge4s.core,
   )
 
 lazy val prometheus = project
@@ -115,6 +116,7 @@ lazy val cats = project
   .settings(
     name := "metrics4s-cats",
     libraryDependencies ++= Dependencies.Cats.all,
+    libraryDependencies += Dependencies.Bridge4s.cats,
   )
   .dependsOn(core % "compile->compile;test->test", testkit % Test)
 
@@ -124,6 +126,7 @@ lazy val zio = project
   .settings(
     name := "metrics4s-zio",
     libraryDependencies ++= Dependencies.Zio.all,
+    libraryDependencies += Dependencies.Bridge4s.zio,
   )
   .dependsOn(core % "compile->compile;test->test", testkit % Test)
 
@@ -133,6 +136,7 @@ lazy val kyo = project
   .settings(
     name := "metrics4s-kyo",
     libraryDependencies ++= Dependencies.Kyo.all,
+    libraryDependencies += Dependencies.Bridge4s.kyo,
   )
   .dependsOn(core % "compile->compile;test->test", testkit % Test)
 
@@ -142,6 +146,7 @@ lazy val rapid = project
   .settings(
     name := "metrics4s-rapid",
     libraryDependencies ++= Dependencies.Rapid.all,
+    libraryDependencies += Dependencies.Bridge4s.rapid,
   )
   .dependsOn(core % "compile->compile;test->test", testkit % Test)
 

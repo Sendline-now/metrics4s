@@ -19,7 +19,8 @@ builds Grafana dashboards and alerts from the same definitions.
 If metrics4s saves you time, a ⭐ on GitHub helps other Scala developers find it.
 
 `metrics4s` wraps the official Prometheus Java client 1.x. The runtime and the backend are separate modules, each
-brought in with one `given`, and `metrics4s-core` depends on nothing.
+brought in with one `given`. The core depends only on [bridge4s](https://github.com/Sendline-now/bridge4s), which has the
+effects of the four runtimes.
 
 ## What you get
 
@@ -43,8 +44,8 @@ Add a runtime module and the Prometheus backend. This example uses `cats-effect`
 
 ```scala
 libraryDependencies ++= Seq(
-  "now.sendline" %% "metrics4s-cats"       % "2.1.2", // metrics4s-core and cats-effect
-  "now.sendline" %% "metrics4s-prometheus" % "2.1.2", // the backend and the exporter
+  "now.sendline" %% "metrics4s-cats"       % "3.0.0", // metrics4s-core and cats-effect
+  "now.sendline" %% "metrics4s-prometheus" % "3.0.0", // the backend and the exporter
 )
 ```
 
@@ -200,12 +201,12 @@ Other documents: [CHANGELOG.md](CHANGELOG.md), [MIGRATION.md](MIGRATION.md) (fro
 Published for `Scala 3.9 LTS` under `now.sendline`:
 
 ```
-"now.sendline" %% "metrics4s-<module>" % "2.1.2"
+"now.sendline" %% "metrics4s-<module>" % "3.0.0"
 ```
 
 | Module | Depends on | What |
 | --- | --- | --- |
-| `metrics4s-core` | nothing | Definitions, labels, instruments, callbacks, `Effect`/`Dispatch`/`Allocated`, the backend SPI |
+| `metrics4s-core` | bridge4s | Definitions, labels, instruments, callbacks, `Effect`/`Dispatch`/`Allocated`, the backend SPI |
 | `metrics4s-prometheus` | core, Prometheus client 1.10 | The backend, the exporter, JVM metrics |
 | `metrics4s-cats`, `-zio`, `-kyo` | core, the runtime | Instances, resource adapters, runtime metrics |
 | `metrics4s-rapid` | core, rapid | Instances |

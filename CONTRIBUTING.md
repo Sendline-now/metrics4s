@@ -65,7 +65,7 @@ builds and tests exactly the same; the build only adds the credentials when the 
 
 | Path | What lives there |
 | --- | --- |
-| `core` | definitions, typed labels, instruments, callbacks, `Effect`/`Dispatch`/`Allocated` and the backend SPI; no dependencies |
+| `core` | definitions, typed labels, instruments, callbacks, `Effect`/`Dispatch`/`Allocated` and the backend SPI; depends on bridge4s only |
 | `backend/prometheus` | the backend on the Prometheus Java client 1.x, the exporter, JVM metrics |
 | `runtime/cats`, `runtime/zio`, `runtime/kyo`, `runtime/rapid` | `given Effect[F]` and `given Dispatch[F]` per runtime, the adapter to its resource type, its runtime metrics |
 | `testkit` | `MetricsTestkit`: a real registry read back as typed values, and `missingSeries` for dashboards |
@@ -77,19 +77,14 @@ builds and tests exactly the same; the build only adds the credentials when the 
 
 ## Adding a runtime
 
-A runtime needs a `given Effect[F]` and a `given Dispatch[F]`. `Effect` has seven abstract members: `pure`, `delay`,
-`map`, `flatMap`, `raiseError`, `handleErrorWith` and `guaranteeCase`; everything else has a default and may be
-overridden. `Dispatch` runs an effect from a callback thread, which is what scrape-time observations need. See
-`runtime/cats` for the reference.
+The effect of a runtime comes from [bridge4s](https://github.com/Sendline-now/bridge4s), so a new runtime starts there.
+Here it needs an `XInstances` trait that extends the one of bridge4s and adds a `given Dispatch[F]`, which runs an effect
+from a callback thread for scrape-time observations. See `runtime/cats` for the reference.
 
 The instances are tested by extending `EffectSuite` from `core`'s test sources, which the runtime modules depend on
 through `core % "test->test"`. It asks for four things: how to run an effect, an effect that never ends, a timeout and
 the runtime's native way to use an `Allocated`. A new runtime gets the same coverage as the existing four by passing
 it, and where it cannot pass a case, a spec of its own pins down what it does instead.
-
-`guaranteeCase` must report cancellation as `ExitCase.Canceled`. Kyo and rapid do not surface it as such by default:
-Kyo closes an abandoned fiber with `KyoException("fiber abandoned")`, and rapid interrupts a thread, which surfaces as
-an `InterruptedException`. [DESIGN.md](DESIGN.md#what-the-shared-suite-found) has the details.
 
 If the runtime exports metrics of its own, write them as definitions in the module, check their names and types
 against what services already scrape, and run `missingSeries` against the dashboard row that reads them, as the

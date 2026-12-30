@@ -2,6 +2,15 @@
 
 [← back to the README](README.md)
 
+## Coming from 2.x
+
+Recompile: `3.0.0` is not binary compatible with `2.x`. Metrics, their names and labels, dashboards and calls are the same,
+and so are the imports of the instances.
+
+* `metrics4s.Effect` is now `bridge4s.Effect`, from the new dependency [bridge4s](https://github.com/Sendline-now/bridge4s).
+  An `Effect` of your own has two more abstract members, `bracketCase` and `tailRecM`.
+* `ExitCase.errorOf` is gone. Match on `ExitCase.Errored(error)`.
+
 What to change when moving from 1.x to `2.0.0` is in the [migration notes](MIGRATION.md).
 
 ## What the artifacts promise
@@ -25,6 +34,7 @@ What to change when moving from 1.x to `2.0.0` is in the [migration notes](MIGRA
 | JDK, to run | 17 or newer: every module is compiled to Java 17 class files. `metrics4s-rapid` needs 21, because rapid runs on virtual threads, and `metrics4s-kyo` needs 25, because Kyo ships Java 25 class files |
 | JDK, to build | 25 or newer, checked when the build loads |
 | Prometheus Java client | `1.10.0` |
+| bridge4s | `1.0.0` |
 | cats-effect | `3.7.2` |
 | ZIO | `2.1.28` |
 | Kyo | `1.0.0-RC7` |
@@ -32,7 +42,7 @@ What to change when moving from 1.x to `2.0.0` is in the [migration notes](MIGRA
 | http4s | `0.23.39` |
 | tapir | `1.14.5` |
 | sttp client | `4.2.0` |
-| MongoDB driver | `5.17.0`, with `mongo4s` `7.2.1` against MongoDB `9.0.9` in the integration tests. Drivers `5.6.0` to `5.13.0` carry [JAVA-6313](https://jira.mongodb.org/browse/JAVA-6313) |
+| MongoDB driver | `5.17.0`, with `mongo4s` `8.0.0` against MongoDB `9.0.9` in the integration tests. Drivers `5.6.0` to `5.13.0` carry [JAVA-6313](https://jira.mongodb.org/browse/JAVA-6313) |
 | Prometheus server | `v3.17.0` in the integration tests |
 | Grafana | `13.4.1` in the integration tests; the dashboards use schema version 39 |
 
