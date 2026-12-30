@@ -80,7 +80,7 @@ final class DocsItSpec extends AnyWordSpec, Matchers:
 
   "the README, the guides and the recipes" should {
     "show only Scala that compiles, every block copied from an example under it/src/test/scala/metrics4s/it/docs" in {
-      (guides.size, pages.map(page => blocksOf(document(page)).size).sum > 40, pages.flatMap(uncompiled)) shouldBe (13, true, Nil)
+      (guides.size, pages.map(page => blocksOf(document(page)).size).sum > 40, pages.flatMap(uncompiled)) shouldBe (14, true, Nil)
     }
 
     "ask for the artifacts of the version the build publishes" in {

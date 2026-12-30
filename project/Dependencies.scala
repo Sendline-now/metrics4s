@@ -6,7 +6,8 @@ object Dependencies {
     val scala3     = "3.9.0"
     val scala3Next = "3.10.1"
 
-    val prometheus = "1.10.0"
+    val prometheus   = "1.10.0"
+    val simpleclient = "0.16.0"
 
     val catsEffect        = "3.7.2"
     val catsEffectTesting = "1.8.0"
@@ -113,9 +114,14 @@ object Dependencies {
     val mongoDriver         = "org.mongodb"        % "mongodb-driver-reactivestreams" % Versions.mongo          % Test
     val fs2Io               = "co.fs2"            %% "fs2-io"                         % Versions.fs2            % Test
 
-    val otelTesting        = "io.opentelemetry"               % "opentelemetry-sdk-testing" % Versions.openTelemetry % Test
-    val sttpFs2            = "com.softwaremill.sttp.client4" %% "fs2"                       % Versions.sttp          % Test
-    val all: Seq[ModuleID] = Seq(otelTesting, sttpFs2, testcontainers, testcontainersMongo, ujson, mongo4s, mongoDriver, fs2Io)
+    val otelTesting = "io.opentelemetry"               % "opentelemetry-sdk-testing" % Versions.openTelemetry % Test
+    val sttpFs2     = "com.softwaremill.sttp.client4" %% "fs2"                       % Versions.sttp          % Test
+
+    val simpleclient       = "io.prometheus" % "simpleclient_common"                    % Versions.simpleclient % Test
+    val simpleclientBridge = "io.prometheus" % "prometheus-metrics-simpleclient-bridge" % Versions.prometheus   % Test
+
+    val all: Seq[ModuleID] =
+      Seq(otelTesting, sttpFs2, testcontainers, testcontainersMongo, ujson, mongo4s, mongoDriver, fs2Io, simpleclient, simpleclientBridge)
   }
 
   object Benchmarks {

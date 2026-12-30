@@ -190,6 +190,7 @@ Each has a ready dashboard row. See [Integrations](docs/integrations.md).
 | [Integrations](docs/integrations.md) | http4s, Tapir, sttp, MongoDB |
 | [Testing](docs/testing.md) | `MetricsTestkit`, checking a dashboard |
 | [Errors](docs/errors.md) | `MetricError`, `GrafanaError`, what happens when recording fails |
+| [Coming from the Prometheus Java client](docs/coming-from-prometheus-java-client.md) | both on one registry, keeping the series, the calls, what behaves differently |
 | [Recipes](RECIPES.md) | a ZIO service, labels known at startup, errors as a label, a dashboard in the repository |
 
 Other documents: [CHANGELOG.md](CHANGELOG.md), [MIGRATION.md](MIGRATION.md) (from 1.x to 2.x),
