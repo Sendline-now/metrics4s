@@ -36,7 +36,7 @@ What to change when moving from 1.x to `2.0.0` is in the [migration notes](MIGRA
 | Prometheus Java client | `1.10.0` |
 | bridge4s | `1.0.1` |
 | cats-effect | `3.7.2` |
-| ZIO | `2.1.28` |
+| ZIO | `2.2.0` |
 | Kyo | `1.0.0-RC7` |
 | rapid | `2.10.0` |
 | ox | `1.1.3` |

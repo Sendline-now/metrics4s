@@ -5,6 +5,12 @@
 Notable changes per release. Breaking changes and how to migrate are in [COMPATIBILITY.md](COMPATIBILITY.md); what is
 not covered yet is in [ROADMAP.md](ROADMAP.md).
 
+## Unreleased
+
+### Changed
+
+- ZIO `2.2.0`.
+
 ## 3.1.0
 
 Binary compatible with `3.0.0`.
